@@ -40,7 +40,21 @@ waiting: do not add device time to it again. The Philox-plus-tree comparison
 against Rayon changes RNG and precision, so it measures complete implementations,
 not pure hardware speedup. See [performance engineering](gpu-architecture.md#8-performance-engineering).
 
-## Reproduce the README table
+<a name="reproduce-the-readme-table"></a>
+
+## Historical million-path benchmark
+
+| Implementation | Random draws | Payoffs | Mean and variance | Warm median |
+|---|---|---|---|---:|
+| Sequential Rust | CPU, ChaCha8 | CPU | CPU | 14.72 ms |
+| Parallel Rust (Rayon) | CPU, ChaCha8 | CPU | CPU | 1.60 ms |
+| Native Metal, shared draws | CPU, ChaCha8 | GPU | CPU | 11.17 ms |
+| wgpu, shared draws | CPU, ChaCha8 | GPU | CPU | 11.75 ms |
+| CubeCL, shared draws | CPU, ChaCha8 | GPU | CPU | 13.83 ms |
+| Native Metal, GPU draws | GPU, Philox | GPU | CPU | 4.750 ms |
+| Native Metal, GPU draws and reduction | GPU, Philox | GPU | GPU | **0.269 ms** |
+
+These are the historical complete-price warm medians, retained independently of the newer unified session. The first five rows share logical ChaCha8 samples; the last two use Philox. GPU payoffs use FP32, whereas the native CPU reference uses FP64. The final row uses GPU aggregation.
 
 Price a European call with 1,000,000 paths, forward 67,931.42, strike 72,000, expiry
 0.21 years, annual volatility 0.3833 and zero rate. Each GPU group contains 128 threads.
@@ -58,7 +72,7 @@ The first command supplies the sequential CPU, Rayon and shared-draw Metal rows.
 The next two use the same Rust harness and logical draws. Each warms up once and times
 11 calls. CPU normals are rounded once for GPU input. The first three commands use
 ChaCha8; the reduction command uses GPU Philox draws. Read its `cpu` and `tree` rows
-for the last two README times. Both price identical GPU paths with a warm-up and 101
+for the last two historical table times. Both price identical GPU paths with a warm-up and 101
 timed calls. The tree's p95 and p99 were 0.349 and 0.593 ms. These are separate benchmark
 runs on the same host. The 6× comparison includes changes in RNG and precision.
 [Metal](../benchmarks/results/metal.csv) · [wgpu](../benchmarks/results/wgpu.csv) · [CubeCL](../benchmarks/results/cubecl.csv) · [Reduction](../benchmarks/results/reduction.csv)
