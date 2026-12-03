@@ -8,7 +8,7 @@ Phase 4 put Philox sampling and GBM pricing on the M3 Max. The CPU still visited
 just gpu-reduce all 1000000 128 21 42 call
 just gpu-reduce tree 1000000 128 21 42 call
 just gpu-test
-bash gpu/reduction-sweep.sh > out/reduction.csv
+just gpu-sweep reduce > out/reduction.csv
 ```
 
 Create `out/` first on a fresh checkout. After the method, the arguments are paths, threadgroup width, timed repetitions, seed, right, strike, expiry, annual volatility and forward. `all` compares identical Philox paths against the host FP64 reference every repetition. Selecting a GPU method runs it directly and marks the unmeasured reference errors as NaN.

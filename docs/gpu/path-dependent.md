@@ -15,7 +15,7 @@ For Heston, each monitoring date depends on the previous forward and variance. C
 ```sh
 just gpu-paths qe asian 100003 76 5
 just gpu-paths euler barrier-early 100003 76 5 42 128 1 67931.42 60000 0.21 70000
-bash gpu/path-sweep.sh > /tmp/carlo-paths.csv
+just gpu-sweep paths > /tmp/carlo-paths.csv
 just gpu-test
 ```
 

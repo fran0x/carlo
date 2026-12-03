@@ -40,6 +40,6 @@ The [validation matrix](validation.csv) contains five contracts, three seeds and
 
 Generated MSL at width 32 showed Naga emitting a bounds check and `metal::exp(drift + vol * z)`. CubeCL flattened the group and lane IDs, checked the logical length, and emitted `fma(vol, z, drift)` followed by `exp`. Source differences do not establish which machine instructions the Apple compiler ultimately selected. WGSL and CubeCL nevertheless produced the same reported aggregate price in these sweeps. Native Metal gave the lowest full latency among the three GPU paths here; CubeCL delivered a working Rust kernel with a larger measured host and profiling cost. No comparison on another GPU family has been made.
 
-## Next phase
+## What changed when more work moved to Metal?
 
-At one million paths native RNG preparation on the CPU cost 6.20 ms and reduction cost 4.04 ms. First compare a GPU Philox implementation with the existing CPU sampler, including known answers, counter mapping, same-backend reproducibility and end-to-end effects. Retain the shared-normal benchmark as the accuracy control. Then measure hierarchical reduction before extending to Heston or nested risk.
+At one million paths, generating draws on the CPU cost 6.20 ms and reducing payoffs on the CPU cost 4.04 ms. With GPU Philox draws and GPU payoff evaluation, the pipeline including CPU FP64 moments took 4.746 ms. Moving aggregation to a fixed GPU tree brought warm latency to 0.269 ms. The later experiments use different random draws from the shared-sample backend comparison above. [GPU random sampling](random-number-generation.md) · [GPU payoff reduction](parallel-reduction.md)

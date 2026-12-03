@@ -1,7 +1,7 @@
 # The journey
 
 This is the project from beginning to end: fetch a market snapshot, build the simplest pricer,
-make it faster, add a richer model, measure risk and finally run it on live updates. Each step
+make it faster, add a richer model, measure risk, reprice live updates and investigate GPU acceleration. Each step
 starts with a question and ends with a result you can reproduce. Terms in **bold** are defined
 in the [glossary](glossary.md).
 
@@ -9,7 +9,7 @@ See [Reading the results](reading-results.md) for how to interpret prices, stand
 calibration diagnostics, risk measures and latency percentiles.
 
 Set up the project first (see the [README](../README.md#quick-start)), then download the data.
-The numbers below came from the 14 Nov 2026 snapshot, so a fresh run will differ.
+Steps 1–8 use the 14 Nov 2026 snapshot or live updates. The GPU experiments in step 9 run from fixed inputs without a download.
 
 ## 1. Get real market data
 
@@ -184,9 +184,19 @@ just live --instrument BTC-29JAN27-72000-C --max-messages 50 --verbose
 
 At 100,000 paths per repricing, the median latency was about 5 ms.
 
+## 9. GPU computing
+
+*When does moving pricing work onto the GPU pay off?*
+
+For one million European paths on the M3 Max, moving payoff evaluation onto Metal took 11.17 ms end to end while Rayon took 1.60 ms. The CPU still generated every random draw and aggregated every payoff. Moving both stages onto Metal reduced warm pricing time to 0.269 ms. [GPU reduction experiment](gpu/parallel-reduction.md)
+
+Batching also helps the CPU. For eight European contracts with 100,003 paths each, five separate Rayon valuations per contract took 7.835 ms. Sharing simulated terminals across strikes brought batched Rayon to 0.813 ms and Metal to 0.420 ms. At 10,003 paths, batched Rayon was faster. Run `just gpu-greeks 100003 8 11 42` on a Metal-equipped Mac to compare all three with the same book. [Greeks and numerical accuracy](gpu/batched-greeks.md)
+
+The [GPU chapter](gpu/README.md) covers device fundamentals through batched pricing. Its measurements use a later Rust toolchain than steps 1–8. [Reproduction guide](gpu/reproducing.md)
+
 ## Reproducing these numbers
 
-**Machine:** Apple Silicon, 14 cores, macOS; Python 3.13, NumPy 2.5, Numba 0.68; Rust 1.97.
+**Steps 1–8:** Apple Silicon, 14 cores, macOS; Python 3.13, NumPy 2.5, Numba 0.68; Rust 1.97.
 Times are medians of several runs; yours will differ.
 
 One practical version note: `rand` 0.10 moved `sample` to the `RngExt` trait, and PyO3 0.26+

@@ -71,6 +71,7 @@ Run `just` to list every command.
 | [6](docs/journey.md#6-sensitivities-and-risk-against-the-clock) | How much could the book lose tomorrow? | `just bench-py` |
 | [7](docs/journey.md#7-python-and-rust-together) | Can Python keep the convenience and use Rust's speed? | `just bench-py` |
 | [8](docs/journey.md#8-live-data) | How fast can live updates be repriced? | `just live --instrument BTC-29JAN27-72000-C` |
+| [9](docs/journey.md#9-gpu-computing) | When does a GPU beat batched Rayon pricing? | `just gpu-greeks 100003 8 11 42` |
 
 ## Limits
 
@@ -93,6 +94,5 @@ Run `just` to list every command.
 - [The journey](docs/journey.md): detailed results, benchmarks and lessons.
 - [Reading the results](docs/reading-results.md): what each number means and how it is used.
 - [Glossary](docs/glossary.md): options and Monte Carlo terms used in the project.
+- [GPU experiments and commands](docs/gpu/README.md) for running the comparisons on Apple Silicon.
 - Licence: MIT (`LICENSE`). It does not cover Deribit data you download.
-
-[GPU computing experiments](docs/gpu/README.md) extend the journey to Apple Silicon.

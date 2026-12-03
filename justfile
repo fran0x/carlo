@@ -105,7 +105,7 @@ gpu-test:
     cargo test --locked --release --manifest-path gpu/Cargo.toml --workspace
     cargo test --locked --release --manifest-path gpu/Cargo.toml --workspace -- --ignored
 
-# Terminal GBM, followed by optional paths, width, reps, seed, right, strike, expiry, vol, forward
+# Terminal GBM: CPU normals, GPU payoffs, CPU FP64 reduction (metal, wgpu or cubecl)
 gpu-bench backend="metal" *ARGS:
     cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-{{backend}} -- gbm {{ARGS}}
 
@@ -126,11 +126,11 @@ gpu-cpu-control mode="sequential" *ARGS:
 gpu-rng *ARGS:
     cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-metal -- philox {{ARGS}}
 
-# Price with GPU-generated normals only; same arguments as gpu-rng
+# Price GBM with Metal Philox draws and payoffs, then CPU FP64 reduction
 gpu-rng-price *ARGS:
     cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-metal -- philox-price {{ARGS}}
 
-# Compare native Metal payoff reductions; GBM arguments follow the method
+# Compare CPU and Metal aggregation of Metal-generated GBM payoffs
 gpu-reduce method="all" *ARGS:
     cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-metal -- reduce {{method}} {{ARGS}}
 
@@ -138,6 +138,18 @@ gpu-reduce method="all" *ARGS:
 gpu-paths scheme="euler" payoff="asian" *ARGS:
     cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-metal -- paths {{scheme}} {{payoff}} {{ARGS}}
 
-# Batch GBM price and Greeks; paths, contracts, repetitions, seed, spot bump, vol bump, width
+# Compare per-contract CPU pricing, batched Rayon and two Metal layouts for GBM Greeks
 gpu-greeks *ARGS:
     cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-metal -- greeks {{ARGS}}
+
+# Write one serial benchmark sweep to stdout as CSV
+gpu-sweep $experiment="metal":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "$experiment" in
+        metal|wgpu|cubecl) exec bash gpu/sweep.sh "$experiment" ;;
+        reduce) exec bash gpu/reduction-sweep.sh ;;
+        paths) exec bash gpu/path-sweep.sh ;;
+        greeks) exec bash gpu/greeks-sweep.sh ;;
+        *) echo "expected metal, wgpu, cubecl, reduce, paths or greeks" >&2; exit 2 ;;
+    esac

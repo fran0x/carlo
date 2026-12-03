@@ -7,7 +7,7 @@ A forward bump leaves the GBM growth factor unchanged. Strikes at the same expir
 ```sh
 just gpu-greeks 100003 8 11 42
 just gpu-greeks 100003 8 5 42 0.00001 0.00001 128
-bash gpu/greeks-sweep.sh > /tmp/carlo-greeks.csv
+just gpu-sweep greeks > /tmp/carlo-greeks.csv
 ```
 
 Arguments are paths, contract count, timed repetitions, seed, relative forward bump, absolute volatility bump and group width. Defaults are 100,003, 8, 7, 42, 0.01, 0.01 and 128. The benchmark book takes the first 1–32 contracts of a fixture. Each maturity has a 60,000 call, 68,000 put, 72,000 call and 80,000 put. Expiries advance in increments of 0.21 years. All contracts use a 67,931.42 forward, 0.3833 annual volatility and zero rate.
