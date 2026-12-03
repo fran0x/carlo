@@ -1,0 +1,10 @@
+[advisories]
+ignore = [
+    # CubeCL 0.11.4 uses paste for compile-time token expansion. Revisit when
+    # stable CubeCL drops it. This exception covers only its maintenance notice.
+    "RUSTSEC-2024-0436",
+    # The optional Turso dependency chain locks chrono through turso_core and
+    # turso_ext. It is absent from the selected M3 Max pricing build. Revisit
+    # when the upstream dependency changes. Other chrono advisories still fail.
+    "RUSTSEC-2026-0543",
+]
