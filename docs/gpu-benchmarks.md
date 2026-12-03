@@ -1,10 +1,11 @@
 # Reproduce the GPU measurements
 
 The [GPU journey](gpu-computing.md) explains what each experiment teaches. Start with
-`just gpu-info` on a Metal-equipped Mac. The GPU crates have their own Cargo workspace
-under `gpu/`. Building it the first time fetches dependencies. The regular CPU workflow
-uses `just ci`; run `just gpu-check` and `just gpu-test` for the GPU workspace and its
-physical-device tests.
+`just gpu-info` on a Metal-equipped Mac. All seven crates share one Cargo workspace and lockfile.
+The default members build the portable CPU, Python and live components. GPU recipes
+enable the matching backend feature (`metal`, `wgpu` or `cubecl`). Run `just ci` for
+the portable workflow and `just gpu-check` for backend compilation and linting.
+Use `just gpu-test` on a physical GPU.
 
 ## Benchmark environment
 
@@ -59,13 +60,13 @@ ChaCha8; the reduction command uses GPU Philox draws. Read its `cpu` and `tree` 
 for the last two README times. Both price identical GPU paths with a warm-up and 101
 timed calls. The tree's p95 and p99 were 0.349 and 0.593 ms. These are separate benchmark
 runs on the same host. The 6× comparison includes changes in RNG and precision.
-[Metal](../gpu/results/metal.csv) · [wgpu](../gpu/results/wgpu.csv) · [CubeCL](../gpu/results/cubecl.csv) · [Reduction](../gpu/results/reduction.csv)
+[Metal](../benchmarks/results/metal.csv) · [wgpu](../benchmarks/results/wgpu.csv) · [CubeCL](../benchmarks/results/cubecl.csv) · [Reduction](../benchmarks/results/reduction.csv)
 
 For an arithmetic control, run `just gpu-cpu-control parallel 1000000 128 11 42 call`.
 It computes payoffs on the CPU in FP32 with the same input and host FP64 reduction as
 the shared-draw GPU experiment. Run `just gpu-validate` to check shared-sample pricing
 against the CPU reference and analytical Black-76 prices across seeds and contracts.
-[Validation results](../gpu/results/validation.csv)
+[Validation results](../benchmarks/results/validation.csv)
 
 ![Controlled precision, hardware, RNG and aggregation experiments](assets/benchmark-controls.svg)
 
@@ -93,12 +94,12 @@ has been run for this documentation.
 
 | Question | Example command | Recorded results |
 |---|---|---|
-| What do dispatch, arithmetic and memory access cost? | `just gpu-fundamentals 1000003 128 11`; `just gpu-private` measures staging through private storage | [Fundamentals](../gpu/results/fundamentals.csv) |
-| What changes when the GPU generates the draws? | `just gpu-rng 1000000 128 11 42 call` | [Philox](../gpu/results/philox.csv) · [shared-draw control](../gpu/results/philox-shared-control.csv) |
-| How does reduction order affect accuracy and repeatability? | `just gpu-reduce all 1000000 128 21 42 call` | [Reductions](../gpu/results/reduction.csv) · [CPU control](../gpu/results/reduction-cpu-control.csv) |
-| How do Heston paths perform with discrete monitoring? | `just gpu-paths qe asian 100003 76 5` | [Paths](../gpu/results/paths.csv) |
-| Can strikes share terminals when computing Greeks? | `just gpu-greeks 100003 8 11 42` | [Greeks](../gpu/results/greeks.csv) |
-| Does near-barrier replay improve nested risk accuracy? | `just gpu-risk 10000 1000 1 5 1 10001` | [Risk](../gpu/results/risk.csv) |
+| What do dispatch, arithmetic and memory access cost? | `just gpu-fundamentals 1000003 128 11`; `just gpu-private` measures staging through private storage | [Fundamentals](../benchmarks/results/fundamentals.csv) |
+| What changes when the GPU generates the draws? | `just gpu-rng 1000000 128 11 42 call` | [Philox](../benchmarks/results/philox.csv) · [shared-draw control](../benchmarks/results/philox-shared-control.csv) |
+| How does reduction order affect accuracy and repeatability? | `just gpu-reduce all 1000000 128 21 42 call` | [Reductions](../benchmarks/results/reduction.csv) · [CPU control](../benchmarks/results/reduction-cpu-control.csv) |
+| How do Heston paths perform with discrete monitoring? | `just gpu-paths qe asian 100003 76 5` | [Paths](../benchmarks/results/paths.csv) |
+| Can strikes share terminals when computing Greeks? | `just gpu-greeks 100003 8 11 42` | [Greeks](../benchmarks/results/greeks.csv) |
+| Does near-barrier replay improve nested risk accuracy? | `just gpu-risk 10000 1000 1 5 1 10001` | [Risk](../benchmarks/results/risk.csv) |
 
 For a complete serial sweep, choose `metal`, `wgpu`, `cubecl`, `reduce`, `paths`, `greeks`
 or `risk`. CSV goes to stdout and build and device details go to stderr.
@@ -155,3 +156,63 @@ just gpu-sweep risk > out/risk.csv
   [Phase reports at the published revision](https://github.com/fran0x/carlo/tree/b652e37/docs/gpu)
 
 </details>
+
+## Unified European GBM benchmark
+
+`just bench-all --reps 101` runs the frozen European call across all implementations
+and writes CSV to stdout. Add `--cpu-only` for a portable run. Set `--paths`,
+`--seed` and `--width` to change the case. Each row gives the forward, strike,
+maturity, volatility and logical sample count. Run one command at a time.
+
+| Comparison | What each row measures |
+|---|---|
+| Controlled | Sequential Rust, Rayon, Metal, wgpu and CubeCL consume the same ChaCha8 draws. Each timed price includes host RNG, FP32 conversion, FP32 payoff evaluation and ordered FP64 host reduction. The paired error is the difference from Carlo's FP64 price on those draws. |
+| Optimized | NumPy, sequential and parallel Numba, sequential Rust and Rayon use their usual FP64 pricing pipelines. Metal generates Philox normals and reduces FP32 moments on the GPU. Each row has its own RNG and aggregation costs. Compare price and standard error with Black-76. |
+
+Each implementation runs once before timing the warm repetitions. The first call
+is recorded separately and can include Numba JIT or CubeCL lazy compilation.
+Device setup and explicit pipeline compilation are reported where the runtime
+exposes them. A fresh process can still reuse a driver or Numba disk cache.
+CPU optimized rows time the Python call, including the binding for Rust.
+Warm end-to-end time covers pricing with resources available. Device time covers
+only GPU work. p95 and p99 use nearest-rank observations with at least 100 warm runs.
+A blank field means the metric is unavailable or inapplicable.
+
+GPU development and the macOS compilation job use Rust 1.100.0. The portable
+crates retain their Rust 1.88 minimum. Cargo resolves optional packages into the
+common lockfile. A default locked build selects only the portable crates.
+The backend crates own device buffers and runtime-specific unsafe calls.
+
+### Measured on 3 December 2026
+
+Apple M3 Max, 14 CPU cores, 30 GPU cores, 36 GB unified memory, macOS 26.6.2 arm64,
+Rust 1.100.0 release with LTO, Python 3.13.14, NumPy 2.5.4 and Numba 0.68.1.
+Runs were serial, with default Rayon settings, 14 Numba threads and no custom Rust
+flags. System load and thermal state were unmeasured. The call used 100,003 paths,
+seed 42, GPU width 128, one first call and 101 warm repetitions.
+
+| Implementation | Controlled, median ms | Optimized, median ms |
+|---|---:|---:|
+| NumPy | | 0.964 |
+| Numba sequential | | 3.617 |
+| Numba parallel | | 0.687 |
+| Rust sequential | 1.123 | 1.525 |
+| Rust Rayon | 1.304 | 0.233 |
+| Native Metal | 1.576 | 0.249 |
+| wgpu | 1.676 | |
+| CubeCL | 2.145 | |
+
+The controlled Metal kernel took 0.018 ms inside a 1.576 ms price. Moving RNG and
+aggregation onto Metal brought the complete price to 0.249 ms, close to the optimized
+Rayon time of 0.233 ms on this case. The controlled GPU prices differed from the
+shared-sample FP64 price of 3,119.026676 by less than 0.00058. Its standard error
+was 20.205169 and Black-76 gave 3,127.490665. The optimized Philox estimate used
+different paths and has no paired-error entry. The CSV includes all first-call,
+warm-tail and device timings. The parallel Numba price is the last measured estimate.
+[Recorded GBM rows](../benchmarks/results/unified-gbm-2026-12-03.csv)
+
+For the migration check, the CPU suite passed before and after consolidation
+(28 core, 5 live and 9 Python tests), as did five hardware-independent benchmark
+tests and eight physical-device tests. All 45 shared-draw validation rows from
+`just gpu-validate` matched the pre-migration run at `b708a54` byte for byte.
+The dated files above are separate from the original sweeps.

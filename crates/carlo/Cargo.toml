@@ -9,9 +9,9 @@ publish.workspace = true
 
 [dependencies]
 libm = "0.2.16"
-rand = "0.10.3"
-rand_chacha = "0.10.0"
-rand_distr = "0.6.0"
+rand.workspace = true
+rand_chacha.workspace = true
+rand_distr.workspace = true
 rayon.workspace = true
 thiserror = "2.0.21"
 

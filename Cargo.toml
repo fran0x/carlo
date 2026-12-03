@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["crates/carlo", "crates/carlo-py", "crates/carlo-live"]
+members = ["crates/*"]
+default-members = ["crates/carlo", "crates/carlo-py", "crates/carlo-live"]
 
 [workspace.package]
 edition = "2024"
@@ -9,8 +10,15 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
+rand = "0.10.3"
+rand_chacha = "0.10.0"
+rand_distr = "0.6.0"
 carlo = { path = "crates/carlo" }
 rayon = "1.12.0"
+anyhow = "1.0.104"
+bytemuck = "1"
+pollster = "0.4"
+carlo-bench = { path = "crates/carlo-bench" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

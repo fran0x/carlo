@@ -59,7 +59,7 @@ regardless of which threadgroup runs it. This brought full pricing time to **4.7
 The remaining cost was reading a million payoffs to calculate their statistics. A
 **reduction** combines many values into a small summary. Threads in each group combine
 their counts, means and squared deviations; subsequent groups merge those summaries.
-The CPU reads a 12-byte summary. The full price then took **0.269 ms**. [Reduction measurements](../gpu/results/reduction.csv)
+The CPU reads a 12-byte summary. The full price then took **0.269 ms**. [Reduction measurements](../benchmarks/results/reduction.csv)
 
 Does the faster calculation give the same answer? Compare the two aggregations on
 **identical payoffs**. The 64-bit CPU mean was 3,134.174329; the 32-bit GPU tree returned
@@ -82,7 +82,7 @@ For 100,003 paths and 76 dates, the Asian call with Carlo's martingale-corrected
 quadratic-exponential (QE) scheme took **2.294 ms** on Metal and **32.032 ms** on Rayon.
 At 1,003 paths, Rayon won, **0.390 ms** to **0.890 ms**. The CPU uses 64-bit arithmetic and
 ChaCha8 draws; Metal uses 32-bit arithmetic and Philox. Replaying the same GPU draws on
-the CPU gave a mean payoff difference of −0.0061 across 2,048 checked paths. [Heston measurements](../gpu/results/paths.csv)
+the CPU gave a mean payoff difference of −0.0061 across 2,048 checked paths. [Heston measurements](../benchmarks/results/paths.csv)
 
 ![Measured small and large QE Asian workloads](assets/heston-crossover-measured.svg)
 
@@ -103,7 +103,7 @@ Gamma measures curvature and is especially sensitive to rounding. With a tiny fo
 bump (0.001%), subtracting three rounded prices even gave a negative gamma for a vanilla
 put. Computing that second difference on each path before averaging recovered the sign.
 The 64-bit replay still had high sampling uncertainty because few paths finished close
-enough to the strike to contribute. [Batched Greeks measurements](../gpu/results/greeks.csv)
+enough to the strike to contribute. [Batched Greeks measurements](../benchmarks/results/greeks.csv)
 
 ![Shared simulated terminals and recorded whole-book timing](assets/batched-strikes.svg)
 
@@ -125,7 +125,7 @@ the option paid anything at all.
 The hybrid implementation flagged those close calls and replayed 64 of 10,007 nested
 valuations on the CPU in 64-bit arithmetic. The largest scenario error fell to **0.0344**,
 and the complete risk call took **10.04 ms**, including replay. Comparing the final VaR
-alone would have hidden the error. [Nested risk measurements](../gpu/results/risk.csv)
+alone would have hidden the error. [Nested risk measurements](../benchmarks/results/risk.csv)
 
 ![Illustrative barrier crossing and actual guarded-replay errors](assets/guarded-barrier-replay.svg)
 

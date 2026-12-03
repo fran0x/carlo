@@ -43,3 +43,28 @@ jobs:
       - run: cargo fetch --locked
       - run: uv sync
       - run: just ci
+      # Tiny functional cases exercise runner wiring without publishing hosted timings.
+      - run: just bench-all --cpu-only --paths 257 --reps 2 > /tmp/gbm.csv
+      - run: just rng-bench --cpu-only --paths 257 --reps 2 > /tmp/rng.csv
+      - run: |
+          python3 - <<'PYTHON'
+          import csv
+          for name, count in (("gbm", 7), ("rng", 24)):
+              with open(f"/tmp/{name}.csv") as source:
+                  rows = list(csv.DictReader(source))
+              assert len(rows) == count and all(int(row["paths"]) == 257 for row in rows)
+          PYTHON
+
+  gpu-build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.100.0
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - run: cargo clippy --locked -p carlo-bench -p carlo-metal -p carlo-wgpu -p carlo-cubecl --all-features --all-targets -- -D warnings
+      # Physical-device tests are ignored unless explicitly selected by just gpu-test.
+      - run: cargo test --locked -p carlo-bench -p carlo-metal -p carlo-wgpu -p carlo-cubecl --all-features

@@ -192,12 +192,12 @@ currently listed instrument when necessary.
 
 ### GPU computing — Apple Silicon / Metal
 
-GPU experiments have their own Cargo workspace and do not require a market-data
-snapshot. The following commands use fixed financial fixtures.
+GPU experiments share the root Cargo workspace. Each GPU recipe enables its backend
+feature automatically. The following commands use fixed financial fixtures.
 
 ```bash
 just gpu-info                              # inspect device and pipeline limits
-just gpu-check                             # format and lint GPU workspace
+just gpu-check                             # format and lint GPU crates
 just gpu-test                              # include physical-device tests
 just gpu-fundamentals 1000003 128 11         # compute and memory experiments
 just gpu-bench metal 1000000 128 11 42 call  # shared-draw terminal pricing
@@ -208,7 +208,7 @@ just gpu-reduce all 1000000 128 101 42 call  # GPU RNG and reduction comparison
 
 Run `just` for the complete command list, or follow the
 [GPU reproduction guide](docs/gpu-benchmarks.md) for path-dependent pricing,
-Greeks, risk and validation.
+Greeks, risk and validation. The [unified GBM benchmark](docs/gpu-benchmarks.md#unified-european-gbm-benchmark) compares implementations with `just bench-all`. The [RNG chapter](docs/random-number-generation.md) explains `just rng-bench`.
 
 ## Scope and limitations
 

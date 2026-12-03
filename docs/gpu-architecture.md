@@ -94,9 +94,9 @@ not the same as high arithmetic utilization; neither was measured here.
 
 | Backend | Actual source | Trade-off |
 |---|---|---|
-| Metal | [experiments.metal](../gpu/metal/src/experiments.metal) | Direct Apple API |
-| wgpu | [gbm.wgsl](../gpu/wgpu/src/gbm.wgsl) | Portable API and shader language |
-| CubeCL | [metal.rs](../gpu/cubecl/src/metal.rs) | Rust-based kernel DSL and specialization |
+| Metal | [experiments.metal](../crates/carlo-metal/src/experiments.metal) | Direct Apple API |
+| wgpu | [gbm.wgsl](../crates/carlo-wgpu/src/gbm.wgsl) | Portable API and shader language |
+| CubeCL | [metal.rs](../crates/carlo-cubecl/src/metal.rs) | Rust-based kernel DSL and specialization |
 
 The actual CubeCL terminal payoff kernel:
 
@@ -137,7 +137,7 @@ More paths do not fix model or discretization bias.
 
 Path-dependent instruments retain sequential time steps within each path.
 Asian options need a running sum, and barriers need a breach flag rather
-than an entire stored trajectory. See [paths.metal](../gpu/metal/src/paths.metal).
+than an entire stored trajectory. See [paths.metal](../crates/carlo-metal/src/paths.metal).
 
 ## 7. Redesign the entire pipeline
 
@@ -147,7 +147,7 @@ Philox maps seed, path, step and dimension to a key and counter. Logical
 draws do not depend on group width. Box-Muller converts open-interval
 uniforms to normals; finite FP32 resolution limits the extreme tails.
 
-The [reduction kernel](../gpu/metal/src/reduction.metal) merges count, mean
+The [reduction kernel](../crates/carlo-metal/src/reduction.metal) merges count, mean
 and squared deviations (M2). One million FP32 payoffs represent 4 MB of
 logical output; the final tree summary is 12 bytes. This is output size,
 not measured memory traffic or PCIe transfer.

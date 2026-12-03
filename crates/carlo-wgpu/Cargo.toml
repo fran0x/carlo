@@ -1,0 +1,25 @@
+[package]
+name = "carlo-wgpu"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+carlo-bench = { optional = true, workspace = true }
+anyhow = { optional = true, workspace = true }
+bytemuck = { optional = true, workspace = true }
+wgpu = { optional = true, version = "30.0.2", default-features = false, features = ["std","wgsl","metal","vulkan","dx12"] }
+pollster = { optional = true, workspace = true }
+log = { optional = true, version = "0.4" }
+
+[features]
+wgpu = ["dep:carlo-bench", "dep:anyhow", "dep:bytemuck", "dep:wgpu", "dep:pollster", "dep:log"]
+
+[[bin]]
+name = "carlo-wgpu"
+path = "src/main.rs"
+required-features = ["wgpu"]
+
+[lints]
+workspace = true
