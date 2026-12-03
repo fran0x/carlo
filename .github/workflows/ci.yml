@@ -43,6 +43,17 @@ jobs:
       - run: cargo fetch --locked
       - run: uv sync
       - run: just ci
+      # Tiny functional cases exercise runner wiring without publishing hosted timings.
+      - run: just bench-all --cpu-only --paths 257 --reps 2 > /tmp/gbm.csv
+      - run: just rng-bench --cpu-only --paths 257 --reps 2 > /tmp/rng.csv
+      - run: |
+          python3 - <<'PYTHON'
+          import csv
+          for name, count in (("gbm", 7), ("rng", 24)):
+              with open(f"/tmp/{name}.csv") as source:
+                  rows = list(csv.DictReader(source))
+              assert len(rows) == count and all(int(row["paths"]) == 257 for row in rows)
+          PYTHON
 
   gpu-build:
     runs-on: macos-15

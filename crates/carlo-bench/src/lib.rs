@@ -1,4 +1,6 @@
 //! Shared inputs, timing boundaries and accuracy checks for the terminal GBM experiment.
+pub mod philox;
+
 use anyhow::{Context, Result, ensure};
 use carlo::{Exec, Right, Sim, Vanilla, black76, gbm};
 use std::time::Instant;

@@ -317,7 +317,9 @@ fn row(
         if deterministic {
             ensure!(base == e, "fixed-order moments changed");
         }
-        if rep > 0 {
+        if rep == 0 {
+            eprintln!("first_total={ms}ms");
+        } else {
             wall.push(ms);
             gpu.push(device);
         }

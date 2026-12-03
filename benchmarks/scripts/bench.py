@@ -1,6 +1,6 @@
 """Python vs Rust timings on the same problems (steps 3, 6, 7). Needs `just py-build`.
 
-    uv run python python/bench.py     # prints a table and writes out/bench.md
+    just bench-py     # prints a table and writes out/bench.md
 
 Each timing is the median of several runs after one warm-up (which also triggers Numba's
 compilation). Rust is called through the PyO3 module, so its numbers include the cost of
@@ -13,19 +13,19 @@ import os
 import platform
 import statistics
 import time
-from pathlib import Path
 
 import carlo_py
 import numba
 import numpy as np
 import pandas as pd
+from bench_common import GBM_FIXTURE, ROOT
 
 from deribit import latest
 from pricing import heston_up_and_out_numpy, mc_numba, mc_numpy
 from var_numpy import one_day_var
 
-OUT = Path(__file__).resolve().parent.parent / "out"
-F, K, T, SIGMA = 67_931.42, 72_000.0, 0.21, 0.3833
+OUT = ROOT / "out"
+F, K, T, SIGMA = GBM_FIXTURE
 HESTON = {"v0": 0.19, "kappa": 10.7, "theta": 0.225, "xi": 2.0, "rho": -0.35}
 
 

@@ -24,15 +24,15 @@ tools:
 check:
     cargo fmt --all -- --check
     cargo clippy --locked --all-targets -- -D warnings
-    uv run ruff check python
-    uv run ruff format --check python
+    uv run ruff check python benchmarks/scripts
+    uv run ruff format --check python benchmarks/scripts
 
 # Apply formatting and lint fixes
 fix:
     cargo fmt --all
     cargo clippy --locked --all-targets --fix --allow-dirty
-    uv run ruff check --fix python
-    uv run ruff format python
+    uv run ruff check --fix python benchmarks/scripts
+    uv run ruff format python benchmarks/scripts
 
 # Debug build
 build:
@@ -44,7 +44,7 @@ release:
 
 # Build the Python module into the uv environment (release mode)
 py-build:
-    uv run maturin develop --locked --release --quiet -m crates/carlo-py/Cargo.toml
+    uv run maturin develop --locked --release --quiet -m crates/carlo-py/Cargo.toml >&2
 
 # Offline test suite: Rust (release, the simulations are slow in debug) and Python
 test: py-build
@@ -80,7 +80,7 @@ checks: py-build
 
 # Python vs Rust timings: out/bench.md
 bench-py: py-build
-    uv run python python/bench.py
+    PYTHONPATH=python uv run --locked python benchmarks/scripts/bench.py
 
 # Criterion benchmarks of the Rust crate; pass e.g. `--profile release-fast-build`
 bench-rs *ARGS:
@@ -89,3 +89,11 @@ bench-rs *ARGS:
 # Follow live Deribit tickers and report repricing latency (network, read-only)
 live *ARGS:
     cargo run -p carlo-live --release -- {{ARGS}}
+
+# Compare end-to-end European pricing pipelines serially (--cpu-only skips GPU builds)
+bench-all *ARGS: py-build
+    uv run --locked python benchmarks/scripts/bench_all.py {{ARGS}}
+
+# Time generators separately from pricing and check streams outside the timer
+rng-bench *ARGS:
+    uv run --locked python benchmarks/scripts/rng_bench.py {{ARGS}}

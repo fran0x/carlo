@@ -408,6 +408,7 @@ pub fn run() -> Result<()> {
         Some("greeks") => greeks::run(&m, &args[1..])?,
         Some("paths") => paths::run(&m, &args[1..])?,
         Some("reduce") => reduction::run(&m, &args[1..])?,
+        Some("rng-samples") => rng::samples(&m, &args[1..])?,
         Some("philox-price") => rng::price(&m, &carlo_bench::Case::parse(&args[1..])?)?,
         Some("philox") => rng::benchmark(&m, &carlo_bench::Case::parse(&args[1..])?)?,
         Some("private") => private_round_trip(&m, 1_000_003)?,
@@ -442,7 +443,7 @@ pub fn run() -> Result<()> {
             }
         }
         _ => anyhow::bail!(
-            "expected info, private, gbm, philox, philox-price, paths, greeks, risk, reduce or fundamentals"
+            "expected info, private, gbm, rng-samples, philox, philox-price, paths, greeks, risk, reduce or fundamentals"
         ),
     }
     Ok(())

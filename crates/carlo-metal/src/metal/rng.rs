@@ -4,31 +4,9 @@ use carlo_bench::{Case, StageClock, median, moments};
 use objc2_metal::MTLComputePipelineState;
 use std::time::Instant;
 
-fn philox(mut c: [u32; 4], seed: u64) -> [u32; 4] {
-    let (mut lo, mut hi) = (seed as u32, (seed >> 32) as u32);
-    for _ in 0..10 {
-        let a = 0xd2511f53 * u64::from(c[0]);
-        let b = 0xcd9e8d57 * u64::from(c[2]);
-        c = [
-            (b >> 32) as u32 ^ c[1] ^ lo,
-            b as u32,
-            (a >> 32) as u32 ^ c[3] ^ hi,
-            a as u32,
-        ];
-        lo = lo.wrapping_add(0x9e3779b9);
-        hi = hi.wrapping_add(0xbb67ae85);
-    }
-    c
-}
-
-fn uniform(word: u32) -> f32 {
-    ((word >> 9) as f32 + 0.5) / 8388608.0
-}
-
-pub(super) fn normal(i: u32, seed: u64, step: u32, dim: u32) -> f32 {
-    let [a, b, ..] = philox([i, 0, step, dim], seed);
-    (-2.0 * uniform(a).ln()).sqrt() * (std::f32::consts::TAU * uniform(b)).cos()
-}
+pub(super) use carlo_bench::philox::normal;
+#[cfg(test)]
+use carlo_bench::philox::{philox, uniform};
 
 pub(super) fn stream(seed: u64, step: u32, dim: u32) -> [u32; 4] {
     [seed as u32, (seed >> 32) as u32, step, dim]
@@ -57,6 +35,58 @@ pub(super) fn dispatch<'a>(
         reduce: false,
         params: Params::from(c),
     })
+}
+
+/// Time the existing normals-only dispatch. File output is outside both timers.
+pub(super) fn samples(m: &Metal, args: &[String]) -> Result<()> {
+    use std::io::{BufWriter, Write};
+    let (path, args) = args
+        .split_first()
+        .ok_or_else(|| anyhow::anyhow!("expected output file and GBM arguments"))?;
+    let c = Case::parse(args)?;
+    let d = dispatch(m, &c, "normals_philox", 0, 0)?;
+    let mut clock = StageClock::from_env();
+    let mut wall = Vec::new();
+    let mut device = Vec::new();
+    let mut first = 0.;
+    let mut reference = Vec::new();
+    for rep in 0..=c.reps {
+        let start = Instant::now();
+        let kernel = d.execute(&mut clock)?;
+        let elapsed = start.elapsed().as_secs_f64() * 1000.;
+        if rep == 0 {
+            first = elapsed;
+            reference.extend_from_slice(d.output());
+        } else {
+            ensure!(
+                reference == d.output(),
+                "Philox stream changed between dispatches"
+            );
+            wall.push(elapsed);
+            device.push(kernel);
+        }
+    }
+    let mut out = BufWriter::new(std::fs::File::create(path)?);
+    for value in reference {
+        out.write_all(&value.to_le_bytes())?;
+    }
+    out.flush()?;
+    let warm = median(&mut wall);
+    let tail = |p: usize| {
+        if c.reps >= 100 {
+            wall[(p * c.reps).div_ceil(100) - 1].to_string()
+        } else {
+            String::new()
+        }
+    };
+    println!("first_ms,median_ms,device_ms,p95_ms,p99_ms");
+    println!(
+        "{first},{warm},{},{},{}",
+        median(&mut device),
+        tail(95),
+        tail(99)
+    );
+    Ok(())
 }
 
 /// Price directly from the shared payoff buffer, with no CPU sample generation.
