@@ -121,3 +121,11 @@ gpu-validate:
 # Same FP32 arithmetic, host RNG and FP64 reduction as the GPU pipeline
 gpu-cpu-control mode="sequential" *ARGS:
     cargo run --locked --manifest-path gpu/Cargo.toml --release --bin cpu-fp32 -- {{mode}} {{ARGS}}
+
+# Metal Philox normals and fused terminal GBM; same arguments as gpu-bench
+gpu-rng *ARGS:
+    cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-metal -- philox {{ARGS}}
+
+# Price with GPU-generated normals only; same arguments as gpu-rng
+gpu-rng-price *ARGS:
+    cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-metal -- philox-price {{ARGS}}

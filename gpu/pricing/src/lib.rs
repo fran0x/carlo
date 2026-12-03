@@ -80,11 +80,13 @@ impl Case {
 fn ms(start: Instant) -> f64 {
     start.elapsed().as_secs_f64() * 1000.
 }
-fn median(v: &mut [f64]) -> f64 {
+/// Median of a nonempty timing sample. Sorts the observations in place.
+pub fn median(v: &mut [f64]) -> f64 {
     v.sort_by(f64::total_cmp);
     (v[(v.len() - 1) / 2] + v[v.len() / 2]) / 2.
 }
-fn moments(xs: &[f32]) -> (f64, f64) {
+/// FP64 sample moments used by the shared-input and GPU-native experiments.
+pub fn moments(xs: &[f32]) -> (f64, f64) {
     let (mut mean, mut m2) = (0., 0.);
     for (i, &x) in xs.iter().enumerate() {
         let d = f64::from(x) - mean;

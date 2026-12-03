@@ -4,6 +4,8 @@ use objc2_foundation::NSString;
 use objc2_metal::*;
 use std::{ptr::NonNull, time::Instant};
 
+mod rng;
+
 type Object<T> = Retained<ProtocolObject<T>>;
 
 #[repr(C)]
@@ -72,13 +74,13 @@ impl Metal {
 
 // CPU writes precede commit. Each buffer is dedicated shared storage and the
 // caller waits for completion before reusing it. The length check covers the copy.
-fn upload(buf: &ProtocolObject<dyn MTLBuffer>, src: &[f32]) {
+fn upload<T: Copy>(buf: &ProtocolObject<dyn MTLBuffer>, src: &[T]) {
     assert!(size_of_val(src) <= buf.length());
     unsafe {
         buf.contents()
-            .cast::<f32>()
+            .cast::<u8>()
             .as_ptr()
-            .copy_from_nonoverlapping(src.as_ptr(), src.len())
+            .copy_from_nonoverlapping(src.as_ptr().cast(), size_of_val(src))
     };
 }
 
@@ -305,7 +307,7 @@ fn compare(
     Ok(())
 }
 
-fn price(m: &Metal, c: &carlo_gpu_pricing::Case) -> Result<()> {
+fn shared_gbm<'a>(m: &'a Metal, c: &carlo_gpu_pricing::Case) -> Result<Dispatch<'a>> {
     let start = Instant::now();
     let pipeline = m.pipeline("gbm")?;
     let compile = start.elapsed();
@@ -334,6 +336,11 @@ fn price(m: &Metal, c: &carlo_gpu_pricing::Case) -> Result<()> {
         params,
     };
     eprintln!("pipeline={compile:?} buffers={:?}", start.elapsed());
+    Ok(d)
+}
+
+fn price(m: &Metal, c: &carlo_gpu_pricing::Case) -> Result<()> {
+    let d = shared_gbm(m, c)?;
     let mut clock = carlo_gpu_pricing::StageClock::from_env();
     carlo_gpu_pricing::measure(c, |z, out| {
         clock.restart();
@@ -377,6 +384,8 @@ pub fn run() -> Result<()> {
                 device.counterSets().map_or(0, |v| v.len())
             );
         }
+        Some("philox-price") => rng::price(&m, &carlo_gpu_pricing::Case::parse(&args[1..])?)?,
+        Some("philox") => rng::benchmark(&m, &carlo_gpu_pricing::Case::parse(&args[1..])?)?,
         Some("private") => private_round_trip(&m, 1_000_003)?,
         Some("gbm") => {
             let c = carlo_gpu_pricing::Case::parse(&args[1..])?;
@@ -408,7 +417,7 @@ pub fn run() -> Result<()> {
                 experiment(&m, name, n, w, reps)?;
             }
         }
-        _ => anyhow::bail!("expected info, private, gbm or fundamentals"),
+        _ => anyhow::bail!("expected info, private, gbm, philox, philox-price or fundamentals"),
     }
     Ok(())
 }
