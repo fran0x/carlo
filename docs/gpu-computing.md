@@ -5,9 +5,31 @@ that and still lost to parallel Rust. Following one option through the calculati
 why. For the machine, workload and benchmarks behind these results, see the
 [reproduction guide](gpu-benchmarks.md).
 
+## How do CPUs and GPUs divide the work?
+
+Imagine pricing an option by simulating 100,000 possible futures, called **paths**.
+On the **CPU**, a core can quickly follow a sequence of instructions, even when the
+next instruction depends on an earlier result. Carlo uses Rayon, a Rust library, to
+spread batches of paths across CPU cores. Each worker can advance through its batch
+independently.
+
+On the **GPU**, the CPU submits a **dispatch** asking many threads to run the same
+function, called a **kernel**. For this simulation, each thread follows one path.
+Metal organizes threads into **threadgroups** that can share temporary storage.
+Within a threadgroup, smaller sets of threads execute an instruction together on
+different data. These are **SIMD groups** (single instruction, multiple data). If one
+path hits a barrier early, some lanes can sit idle while others finish their paths.
+
+**Latency** is how long you wait for one result. **Throughput** is how many paths you
+can process per second. A GPU dispatch costs time to submit and synchronize. A small
+batch can finish sooner on the CPU; a large batch of independent paths can spread
+that dispatch cost across enough work for the GPU to finish first. In a multi-day
+simulation, tomorrow's price still depends on today's. The opportunity for parallelism
+is across independent futures.
+
 ## 1. Where did the time go?
 
-A **path** is one possible future under a pricing model. For a European call under geometric
+For a European call under geometric
 Brownian motion (GBM), one normal draw gives the expiry price. The payoff is the amount
 by which that price exceeds the strike, or zero. The average payoff is the estimated option
 price under Carlo's zero-rate convention.
@@ -27,7 +49,7 @@ latencies differed, so a comparison of shader times alone would miss part of the
 
 ## 2. What changes if the GPU does more of the work?
 
-A **kernel** is the function the GPU runs in parallel. Each thread can generate its own
+Each GPU thread can generate its own
 random draw with Philox, using the seed and the path number. A path gets the same draw
 regardless of which threadgroup runs it. This brought full pricing time to **4.750 ms**.
 

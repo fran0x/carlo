@@ -9,7 +9,7 @@ At its core, carlo asks four questions:
 1. What might an option be worth under a chosen model?
 2. How noisy is that calculation?
 3. How much could a group of positions lose over one day?
-4. Can the calculation run fast enough to be useful?
+4. Can the calculation run fast enough to be useful? See [how CPUs and GPUs divide the work](gpu-computing.md#how-do-cpus-and-gpus-divide-the-work).
 
 Pricing and risk use the same simulated futures but summarize them differently:
 
