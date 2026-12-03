@@ -10,7 +10,7 @@ out-of-order execution to reduce the latency of complex instruction streams.
 A GPU emphasizes parallel arithmetic and schedules other ready groups when
 one group stalls. Both support parallelism; neither is universally faster.
 
-![cpu gpu architecture](assets/cpu-gpu-architecture.svg)
+![Conceptual CPU and GPU resource allocation](assets/cpu-gpu-architecture.svg)
 
 | Dimension | CPU | GPU |
 |---|---|---|
@@ -31,7 +31,7 @@ The recorded machine has 14 CPU cores (10 performance, 4 efficiency), 30 GPU
 cores and 36 GB of unified memory. The 30-core configuration has a rated
 300 GB/s memory bandwidth, not a measured application bandwidth.
 
-![unified memory](assets/unified-memory.svg)
+![Shared physical memory and synchronization](assets/unified-memory.svg)
 
 Suitable shared Metal buffers avoid explicit copies between distinct physical
 memory pools. Allocations, conversions, cache traffic and synchronization
@@ -47,14 +47,14 @@ by the scheduler.
 
 ## 3. Host, kernel and dispatch
 
-![host kernel](assets/host-kernel.svg)
+![Host submission, device execution and result consumption](assets/host-kernel.svg)
 
 The host manages devices, pipelines and resources. A kernel is a function
 executed by many logical invocations. The measured Metal pipeline reports
 32 SIMD lanes, up to 1,024 threads per group and 32 KiB of group memory.
 Query actual pipeline limits rather than hardcoding these.
 
-![dispatch hierarchy](assets/dispatch-hierarchy.svg)
+![Grid, threadgroups and SIMD lanes with padding](assets/dispatch-hierarchy.svg)
 
 Uniform dispatch of one million paths at width 128 requires 7,813 groups
 and 64 padding threads. A bounds check prevents invalid accesses. In a
@@ -67,7 +67,7 @@ CPU SIMD operates on several values with one instruction. GPU threads
 execute in SIMD groups (a SIMT-like model). Rayon distributes work across
 CPU cores; it is complementary to vectorization.
 
-![branch divergence](assets/branch-divergence.svg)
+![Active-lane masks in divergent SIMD execution](assets/branch-divergence.svg)
 
 Divergence can reduce useful work; early termination may still save time.
 Carlo's Heston QE and barrier kernels illustrate this trade-off. The recorded
@@ -90,7 +90,7 @@ not the same as high arithmetic utilization; neither was measured here.
 
 ## 5. Rust kernel choices
 
-![rust backends](assets/rust-backends.svg)
+![Metal, wgpu and CubeCL execution paths](assets/rust-backends.svg)
 
 | Backend | Actual source | Trade-off |
 |---|---|---|
@@ -128,7 +128,7 @@ The CPU [engine](../crates/carlo/src/engine.rs) uses 256 fixed chunks with
 ChaCha8 streams and merges in chunk order, making sequential and parallel
 results identical. GPU threads can instead each compute an independent path.
 
-![parallel paths](assets/parallel-paths.svg)
+![Independent paths and sequential time steps](assets/parallel-paths.svg)
 
 Sampling error falls as the inverse square root of independent path count.
 Sixfold throughput buys about sqrt(6) times less sampling error for a fixed
@@ -141,11 +141,11 @@ than an entire stored trajectory. See [paths.metal](../crates/carlo-metal/src/pa
 
 ## 7. Redesign the entire pipeline
 
-![pipeline redesign](assets/pipeline-redesign.svg)
+![Evolution from host-driven to GPU-native pricing](assets/pipeline-redesign.svg)
 
 Philox maps seed, path, step and dimension to a key and counter. Logical
 draws do not depend on group width. Box-Muller converts open-interval
-uniforms to normals; finite FP32 resolution limits the extreme tails.
+uniforms to normals; finite FP32 resolution limits the extreme tails. The [RNG chapter](random-number-generation.md) explains stream mapping, transformations and measured generation costs.
 
 The [reduction kernel](../crates/carlo-metal/src/reduction.metal) merges count, mean
 and squared deviations (M2). One million FP32 payoffs represent 4 MB of
@@ -202,7 +202,7 @@ Source: [recorded fixtures and CSVs](gpu-benchmarks.md#reproduce-the-readme-tabl
 The last row is about 5.95 times faster than Rayon, but changes RNG and
 precision too. It is an end-to-end implementation comparison.
 
-![execution timeline](assets/execution-timeline.svg)
+![Conceptual host and device timing boundaries](assets/execution-timeline.svg)
 
 Measure the entire chain and device intervals separately. Host dispatch can
 include device execution, so do not sum overlapping intervals. Separate cold
@@ -221,7 +221,7 @@ setup from warm execution and compare with a strong batched CPU baseline.
 Metal does not expose general-purpose native FP64 shader arithmetic.
 FP64 host aggregation cannot recover information lost during FP32 paths.
 
-![precision validation](assets/precision-validation.svg)
+![Shared-draw precision validation](assets/precision-validation.svg)
 
 Shared samples isolate arithmetic differences; independent seeds investigate
 sampling uncertainty. Black-76 is an analytical reference under equivalent
@@ -238,7 +238,7 @@ to 0.0344. Tail membership alone did not reveal the problem.
 
 ## 10. Nested Monte Carlo and trading architecture
 
-![nested monte carlo](assets/nested-monte-carlo.svg)
+![Outer market scenarios and inner pricing paths](assets/nested-monte-carlo.svg)
 
 10,000 scenarios times 1,000 inner paths gives 10 million inner paths per
 nested instrument, before time stepping and today's quadrature valuations.

@@ -32,6 +32,8 @@ numbers** cancel much of the sampling noise. Sharing a seed across two libraries
 only reproduces those shocks if the generator, stream mapping and transformation
 also agree.
 
+![Stateful CPU streams versus counter-addressed GPU paths](assets/rng-streams.svg)
+
 ## From bits to a normal shock
 
 Carlo's Metal kernel takes the upper 23 bits of a Philox word and maps them to
@@ -49,6 +51,8 @@ since the smallest possible `u` is 2⁻²⁴. Increasing path count cannot reach
 that radius with this transform. Integer Philox words can match exactly across
 hardware while the final normals differ slightly through FP32 transcendental
 functions. Rare-event and tail-risk experiments need to account for both limits.
+
+![Integer words, uniforms and Gaussian transforms, including the finite FP32 Box–Muller radius](assets/rng-sampling.svg)
 
 ## Other generators in the comparison
 
@@ -80,6 +84,8 @@ and checks Metal normals against CPU Philox. `just gpu::test` also checks known 
 vectors, multiple GPU widths and correlations across dimensions and steps. These
 checks detect stream and indexing mistakes. Establishing statistical quality requires
 broader tests across many seeds and lags.
+
+![Measured raw, uniform and normal sample generation latency](assets/rng-2026-12-03.svg)
 
 On the M3 Max, generating 100,003 normals (seed 42, 101 warm repetitions) took
 0.517 ms with sequential ChaCha8 and 0.122 ms with Rayon. SmallRng took 0.076 ms

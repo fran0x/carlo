@@ -44,7 +44,7 @@ Metal, wgpu and CubeCL ran this same calculation on the same Apple GPU. Native M
 Apple's shader language; wgpu takes a portable WGSL shader; CubeCL compiles a kernel
 written in Rust. All three produced the same price to five decimal places. Their full
 latencies differed, so a comparison of shader times alone would miss part of the cost.
-[Shared-draw benchmark table](../README.md#cpu-vs-gpu-on-the-m3-max)
+[Historical shared-draw benchmark table](gpu-benchmarks.md#reproduce-the-readme-table)
 
 ![Warm pricing latency by path count for three shared-draw GPU implementations and both CPU controls](assets/gpu-latency.svg)
 
@@ -131,3 +131,9 @@ alone would have hidden the error. [Nested risk measurements](../benchmarks/resu
 
 ![Selective CPU FP64 replay after GPU pricing](assets/risk-hybrid-pipeline.svg)
 
+
+## 6. What does the unified benchmark add?
+
+The recorded 3 December 2026 session measures 100,003 paths. Optimized Rayon took 0.233 ms and Metal with GPU Philox and tree aggregation took 0.249 ms. The shared-draw FP32-payoff controls took 1.123 ms (sequential Rust), 1.304 ms (parallel Rust) and 1.576 ms (Metal). These are different pipeline categories; compare within each category. The smaller workload reinforces the importance of fixed overhead and does not invalidate the historical million-path result.
+
+[Unified benchmark methodology and recorded results](gpu-benchmarks.md#unified-european-gbm-benchmark) · [RNG costs and reproducibility](random-number-generation.md)

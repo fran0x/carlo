@@ -11,7 +11,7 @@ At its core, carlo asks four questions:
 3. How much could a group of positions lose over one day?
 4. Can the calculation run fast enough to be useful? See [CPU and GPU basics](#cpu-and-gpu-basics).
 
-Pricing and risk use the same simulated futures but summarize them differently:
+Pricing and risk share simulation techniques but need not use the same probability measure or paths: pricing uses risk-neutral dynamics, whereas risk uses assumed market shocks and conditional revaluation.
 
 ![Possible futures become either a model price or a loss distribution](assets/concepts-overview.svg)
 
@@ -19,8 +19,8 @@ Pricing and risk use the same simulated futures but summarize them differently:
 
 An **option** is a contract linked to an asset such as Bitcoin.
 
-- A **call** benefits when the price finishes above an agreed level.
-- A **put** benefits when the price finishes below an agreed level.
+- A European **call** gives its holder a positive payoff when settlement finishes above the strike (before accounting for the premium).
+- A European **put** gives its holder a positive payoff when settlement finishes below the strike.
 - A **book** is a group of positions valued and managed together.
 - **Volatility** describes how widely returns tend to move. Higher volatility means a wider
   range of plausible prices.

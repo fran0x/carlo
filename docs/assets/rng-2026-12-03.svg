@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="570" viewBox="0 0 960 570" role="img" aria-labelledby="title desc">
+<title id="title">Random number generation costs</title>
+<desc id="desc">Apple M3 Max · 100,003 samples · seed 42 · 101 warm runs</desc>
+<g font-family="system-ui, -apple-system, sans-serif">
+<rect x="1" y="1" width="958" height="568" rx="16" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="32" y="42" font-size="27" fill="#172b43" text-anchor="start" font-weight="700">Random number generation costs</text>
+<text x="32" y="68" font-size="15" fill="#52647b" text-anchor="start" font-weight="400">Apple M3 Max · 100,003 samples · seed 42 · 101 warm runs</text>
+<text x="252" y="112" font-size="16" fill="#52647b" text-anchor="start" font-weight="700">RAW</text>
+<text x="477" y="112" font-size="16" fill="#52647b" text-anchor="start" font-weight="700">UNIFORM</text>
+<text x="702" y="112" font-size="16" fill="#52647b" text-anchor="start" font-weight="700">NORMAL</text>
+<text x="32" y="148" font-size="14" fill="#172b43" text-anchor="start" font-weight="400">PCG64 / sequential</text>
+<rect x="252" y="135" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="252" y="135" width="25.359" height="13" rx="3" fill="#2563eb"/>
+<text x="459" y="148" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.357</text>
+<rect x="477" y="135" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="477" y="135" width="27.391" height="13" rx="3" fill="#2563eb"/>
+<text x="684" y="148" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.386</text>
+<rect x="702" y="135" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="702" y="135" width="30.897" height="13" rx="3" fill="#2563eb"/>
+<text x="909" y="148" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.435</text>
+<text x="32" y="187" font-size="14" fill="#172b43" text-anchor="start" font-weight="400">Numba MT19937 / sequential</text>
+<rect x="252" y="174" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="252" y="174" width="6.174" height="13" rx="3" fill="#64748b"/>
+<text x="459" y="187" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.087</text>
+<rect x="477" y="174" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="477" y="174" width="22.891" height="13" rx="3" fill="#64748b"/>
+<text x="684" y="187" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.322</text>
+<rect x="702" y="174" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="702" y="174" width="114.723" height="13" rx="3" fill="#64748b"/>
+<text x="909" y="187" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">1.616</text>
+<text x="32" y="226" font-size="14" fill="#172b43" text-anchor="start" font-weight="400">ChaCha8 / sequential</text>
+<rect x="252" y="213" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="252" y="213" width="20.519" height="13" rx="3" fill="#64748b"/>
+<text x="459" y="226" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.289</text>
+<rect x="477" y="213" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="477" y="213" width="32.021" height="13" rx="3" fill="#64748b"/>
+<text x="684" y="226" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.451</text>
+<rect x="702" y="213" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="702" y="213" width="36.733" height="13" rx="3" fill="#64748b"/>
+<text x="909" y="226" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.517</text>
+<text x="32" y="265" font-size="14" fill="#172b43" text-anchor="start" font-weight="400">ChaCha8 / parallel</text>
+<rect x="252" y="252" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="252" y="252" width="6.011" height="13" rx="3" fill="#64748b"/>
+<text x="459" y="265" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.085</text>
+<rect x="477" y="252" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="477" y="252" width="7.848" height="13" rx="3" fill="#64748b"/>
+<text x="684" y="265" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.111</text>
+<rect x="702" y="252" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="702" y="252" width="8.691" height="13" rx="3" fill="#64748b"/>
+<text x="909" y="265" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.122</text>
+<text x="32" y="304" font-size="14" fill="#172b43" text-anchor="start" font-weight="400">SmallRng / sequential</text>
+<rect x="252" y="291" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="252" y="291" width="6.085" height="13" rx="3" fill="#64748b"/>
+<text x="459" y="304" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.086</text>
+<rect x="477" y="291" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="477" y="291" width="6.088" height="13" rx="3" fill="#64748b"/>
+<text x="684" y="304" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.086</text>
+<rect x="702" y="291" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="702" y="291" width="8.168" height="13" rx="3" fill="#64748b"/>
+<text x="909" y="304" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.115</text>
+<text x="32" y="343" font-size="14" fill="#172b43" text-anchor="start" font-weight="400">SmallRng / parallel</text>
+<rect x="252" y="330" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="252" y="330" width="5.038" height="13" rx="3" fill="#64748b"/>
+<text x="459" y="343" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.071</text>
+<rect x="477" y="330" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="477" y="330" width="4.917" height="13" rx="3" fill="#64748b"/>
+<text x="684" y="343" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.069</text>
+<rect x="702" y="330" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="702" y="330" width="5.396" height="13" rx="3" fill="#64748b"/>
+<text x="909" y="343" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.076</text>
+<text x="32" y="382" font-size="14" fill="#172b43" text-anchor="start" font-weight="400">Philox / sequential</text>
+<rect x="252" y="369" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="252" y="369" width="54.510" height="13" rx="3" fill="#64748b"/>
+<text x="459" y="382" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.768</text>
+<rect x="477" y="369" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="477" y="369" width="62.666" height="13" rx="3" fill="#64748b"/>
+<text x="684" y="382" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.883</text>
+<rect x="702" y="369" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="702" y="369" width="132.000" height="13" rx="3" fill="#64748b"/>
+<text x="909" y="382" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">1.859</text>
+<text x="32" y="421" font-size="14" fill="#172b43" text-anchor="start" font-weight="400">Philox / parallel</text>
+<rect x="252" y="408" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="252" y="408" width="9.810" height="13" rx="3" fill="#64748b"/>
+<text x="459" y="421" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.138</text>
+<rect x="477" y="408" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="477" y="408" width="10.724" height="13" rx="3" fill="#64748b"/>
+<text x="684" y="421" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.151</text>
+<rect x="702" y="408" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="702" y="408" width="16.975" height="13" rx="3" fill="#64748b"/>
+<text x="909" y="421" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.239</text>
+<text x="32" y="460" font-size="14" fill="#172b43" text-anchor="start" font-weight="400">Philox / metal</text>
+<text x="252" y="460" font-size="14" fill="#52647b" text-anchor="start" font-weight="400">—</text>
+<text x="477" y="460" font-size="14" fill="#52647b" text-anchor="start" font-weight="400">—</text>
+<rect x="702" y="447" width="132" height="13" rx="3" fill="#e2e8f0"/>
+<rect x="702" y="447" width="16.297" height="13" rx="3" fill="#0d9488"/>
+<text x="909" y="460" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.230</text>
+<text x="32" y="512" font-size="14" fill="#52647b" text-anchor="start" font-weight="400">Warm median ms · shared scale · absent rows were not measured.</text>
+<text x="32" y="534" font-size="14" fill="#52647b" text-anchor="start" font-weight="400">Raw words differ in width; GPU normals use FP32, CPU normals use FP64.</text>
+<text x="32" y="556" font-size="14" fill="#52647b" text-anchor="start" font-weight="400">Source: rng-2026-12-03.csv · allocation boundaries differ by implementation.</text>
+</g></svg>

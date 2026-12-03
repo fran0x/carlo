@@ -21,9 +21,9 @@ memorise these; come back when a result uses a term you do not recognise.
 | **Euler / QE scheme** | Two ways to move a Heston simulation forward in time. Euler is simpler; Andersen's QE scheme costs more per step but can stay accurate with larger steps. |
 | **Calibration** | Choosing model parameters that make its prices fit observed market prices as closely as possible. |
 | **Standard error** | An estimate of the simulation noise around a Monte Carlo price. It shrinks as more paths are added. |
-| **Exotic option** | An option whose payoff depends on the path, not only the final price. A **knock-out** expires worthless after touching a barrier; an **Asian** uses an average price. |
+| **Exotic option** | A nonstandard option; Carlo focuses on path-dependent examples. A **knock-out** expires worthless after touching a barrier; an **Asian** uses an average price. |
 | **Greeks** | Small-change sensitivities: **delta** to the forward, **gamma** to the change in delta, **vega** to volatility and **theta** to one day passing. |
-| **VaR / expected shortfall** | Value at Risk is a loss threshold exceeded only in a chosen fraction of scenarios. Expected shortfall is the average loss beyond that threshold. |
+| **VaR / expected shortfall** | Value at Risk is a loss threshold exceeded only in a chosen fraction of scenarios. Expected shortfall averages the selected worst tail, with appropriate treatment of ties at the quantile. |
 | **Nested Monte Carlo** | A simulation inside each scenario of another simulation. It is useful when the inner product has no formula, but it is expensive. |
 | **Common random numbers** | Reusing the same random draws for two valuations so that simulation noise cancels when you compare them. |
 
@@ -47,6 +47,19 @@ memorise these; come back when a result uses a term you do not recognise.
 | Roofline | Compute and bandwidth performance bound |
 
 See the [architecture guide](gpu-architecture.md).
+
+## Random number generation
+
+| Term | Meaning |
+|---|---|
+| Seed / stream / counter | Starting key or state / logical sequence / position within a sequence |
+| ChaCha8 | Eight-round ChaCha generator used by the CPU pricing reference |
+| Philox | Counter-based generator that addresses draws independently of scheduling |
+| PCG64 / SmallRng | Alternative generators measured in the RNG benchmark |
+| Box–Muller | Transform two uniform draws into Gaussian samples |
+| Ziggurat | Rejection-based sampling method using density regions and tables |
+
+See [random numbers in Monte Carlo](random-number-generation.md).
 
 ## Illustrated references
 
