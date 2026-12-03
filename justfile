@@ -129,3 +129,7 @@ gpu-rng *ARGS:
 # Price with GPU-generated normals only; same arguments as gpu-rng
 gpu-rng-price *ARGS:
     cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-metal -- philox-price {{ARGS}}
+
+# Compare native Metal payoff reductions; GBM arguments follow the method
+gpu-reduce method="all" *ARGS:
+    cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-metal -- reduce {{method}} {{ARGS}}

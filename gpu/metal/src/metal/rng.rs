@@ -30,33 +30,32 @@ fn normal(i: u32, seed: u64, step: u32, dim: u32) -> f32 {
     (-2.0 * uniform(a).ln()).sqrt() * (std::f32::consts::TAU * uniform(b)).cos()
 }
 
-fn dispatch<'a>(m: &'a Metal, c: &Case, name: &str, step: u32, dim: u32) -> Result<Dispatch<'a>> {
+pub(super) fn stream(seed: u64, step: u32, dim: u32) -> [u32; 4] {
+    [seed as u32, (seed >> 32) as u32, step, dim]
+}
+
+pub(super) fn dispatch<'a>(
+    m: &'a Metal,
+    c: &Case,
+    name: &str,
+    step: u32,
+    dim: u32,
+) -> Result<Dispatch<'a>> {
     let pipeline = m.pipeline(name)?;
     ensure!(
         c.width as usize <= pipeline.maxTotalThreadsPerThreadgroup()
             && u64::from(c.n.div_ceil(c.width)) * u64::from(c.width) <= 1u64 << 32,
         "unsupported grid"
     );
-    let [forward, strike, drift, vol, sign] = c.constants();
     let buffers = [m.buffer(4)?, m.buffer(4)?, m.buffer(c.n as usize)?];
-    upload(
-        &buffers[0],
-        &[c.seed as u32, (c.seed >> 32) as u32, step, dim],
-    );
+    upload(&buffers[0], &stream(c.seed, step, dim));
     Ok(Dispatch {
         metal: m,
         pipeline,
         buffers,
         width: c.width as usize,
         reduce: false,
-        params: Params {
-            n: c.n,
-            forward,
-            strike,
-            drift,
-            vol,
-            sign,
-        },
+        params: Params::from(c),
     })
 }
 

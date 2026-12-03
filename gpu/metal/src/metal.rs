@@ -4,6 +4,7 @@ use objc2_foundation::NSString;
 use objc2_metal::*;
 use std::{ptr::NonNull, time::Instant};
 
+mod reduction;
 mod rng;
 
 type Object<T> = Retained<ProtocolObject<T>>;
@@ -19,6 +20,20 @@ struct Params {
     sign: f32,
 }
 const _: () = assert!(size_of::<Params>() == 24 && align_of::<Params>() == 4);
+
+impl From<&carlo_gpu_pricing::Case> for Params {
+    fn from(c: &carlo_gpu_pricing::Case) -> Self {
+        let [forward, strike, drift, vol, sign] = c.constants();
+        Self {
+            n: c.n,
+            forward,
+            strike,
+            drift,
+            vol,
+            sign,
+        }
+    }
+}
 
 struct Metal {
     device: Object<dyn MTLDevice>,
@@ -38,7 +53,11 @@ impl Metal {
         let options = MTLCompileOptions::new();
         #[allow(deprecated)]
         options.setFastMathEnabled(false);
-        let source = NSString::from_str(include_str!("experiments.metal"));
+        let source = NSString::from_str(concat!(
+            include_str!("experiments.metal"),
+            "\n",
+            include_str!("reduction.metal")
+        ));
         let library = device
             .newLibraryWithSource_options_error(&source, Some(&options))
             .map_err(|e| anyhow::anyhow!("compile MSL: {e}"))?;
@@ -317,15 +336,7 @@ fn shared_gbm<'a>(m: &'a Metal, c: &carlo_gpu_pricing::Case) -> Result<Dispatch<
         "dispatch exceeds pipeline or indexing limit"
     );
     let start = Instant::now();
-    let [forward, strike, drift, vol, sign] = c.constants();
-    let params = Params {
-        n: c.n,
-        forward,
-        strike,
-        drift,
-        vol,
-        sign,
-    };
+    let params = Params::from(c);
     let n = c.n as usize;
     let d = Dispatch {
         metal: m,
@@ -384,6 +395,7 @@ pub fn run() -> Result<()> {
                 device.counterSets().map_or(0, |v| v.len())
             );
         }
+        Some("reduce") => reduction::run(&m, &args[1..])?,
         Some("philox-price") => rng::price(&m, &carlo_gpu_pricing::Case::parse(&args[1..])?)?,
         Some("philox") => rng::benchmark(&m, &carlo_gpu_pricing::Case::parse(&args[1..])?)?,
         Some("private") => private_round_trip(&m, 1_000_003)?,
@@ -417,7 +429,9 @@ pub fn run() -> Result<()> {
                 experiment(&m, name, n, w, reps)?;
             }
         }
-        _ => anyhow::bail!("expected info, private, gbm, philox, philox-price or fundamentals"),
+        _ => anyhow::bail!(
+            "expected info, private, gbm, philox, philox-price, reduce or fundamentals"
+        ),
     }
     Ok(())
 }
