@@ -1,0 +1,13 @@
+[package]
+name = "carlo-cubecl"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+carlo-gpu-pricing = { path = "../pricing" }
+anyhow = "1"
+bytemuck = "1"
+[target.'cfg(target_os = "macos")'.dependencies]
+cubecl = { version = "=0.11.4", default-features = false, features = ["std","wgpu-msl"] }
+pollster = "0.4"

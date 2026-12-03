@@ -92,7 +92,7 @@ struct Dispatch<'a> {
 }
 
 impl Dispatch<'_> {
-    fn execute(&self) -> Result<f64> {
+    fn execute(&self, clock: &mut carlo_gpu_pricing::StageClock) -> Result<f64> {
         let cmd = self
             .metal
             .queue
@@ -121,6 +121,7 @@ impl Dispatch<'_> {
             size(self.width),
         );
         enc.endEncoding();
+        clock.mark("encoding");
         cmd.commit();
         cmd.waitUntilCompleted();
         ensure!(
@@ -128,6 +129,7 @@ impl Dispatch<'_> {
             "Metal dispatch failed: {:?}",
             cmd.error()
         );
+        clock.mark("commit_and_wait");
         Ok((cmd.GPUEndTime() - cmd.GPUStartTime()) * 1e3)
     }
     fn output(&self) -> &[f32] {
@@ -138,6 +140,59 @@ impl Dispatch<'_> {
     }
 }
 
+/// Round-trip the same input through private storage; only staging is CPU visible.
+fn private_round_trip(m: &Metal, n: usize) -> Result<()> {
+    let source = m.buffer(n)?;
+    let result = m.buffer(n)?;
+    let bytes = source.length();
+    let private = m
+        .device
+        .newBufferWithLength_options(bytes, MTLResourceOptions::StorageModePrivate)
+        .context("allocate private buffer")?;
+    let values: Vec<_> = (0..n).map(|i| (i % 127) as f32).collect();
+    upload(&source, &values);
+    let mut device_time = Vec::new();
+    let mut host_time = Vec::new();
+    for rep in 0..12 {
+        let start = Instant::now();
+        let cmd = m.queue.commandBuffer().context("create blit command")?;
+        let blit = cmd.blitCommandEncoder().context("create blit encoder")?;
+        // Three distinct buffers of equal length. Both copies execute in order.
+        unsafe {
+            blit.copyFromBuffer_sourceOffset_toBuffer_destinationOffset_size(
+                &source, 0, &private, 0, bytes,
+            );
+            blit.copyFromBuffer_sourceOffset_toBuffer_destinationOffset_size(
+                &private, 0, &result, 0, bytes,
+            );
+        }
+        blit.endEncoding();
+        cmd.commit();
+        cmd.waitUntilCompleted();
+        ensure!(
+            cmd.status() == MTLCommandBufferStatus::Completed,
+            "private buffer blit failed: {:?}",
+            cmd.error()
+        );
+        if rep > 0 {
+            host_time.push(start.elapsed());
+            device_time.push(cmd.GPUEndTime() - cmd.GPUStartTime());
+        }
+        // The synchronous blit initialized exactly n floats in shared storage.
+        let copied =
+            unsafe { std::slice::from_raw_parts(result.contents().cast::<f32>().as_ptr(), n) };
+        ensure!(copied == values, "private round trip mismatch");
+    }
+    device_time.sort_by(f64::total_cmp);
+    host_time.sort();
+    println!(
+        "private_round_trip_bytes={bytes} gpu_ms={} host_ms={} reps=11",
+        device_time[5] * 1000.,
+        host_time[5].as_secs_f64() * 1000.
+    );
+    Ok(())
+}
+
 fn chain(mut x: f32) -> f32 {
     for _ in 0..64 {
         x = x.mul_add(0.99, 0.03125);
@@ -146,7 +201,6 @@ fn chain(mut x: f32) -> f32 {
 }
 
 fn experiment(m: &Metal, name: &str, n: usize, width: usize, reps: usize) -> Result<()> {
-    use rayon::prelude::*;
     let p = Params {
         n: n.try_into()?,
         ..Default::default()
@@ -171,21 +225,47 @@ fn experiment(m: &Metal, name: &str, n: usize, width: usize, reps: usize) -> Res
     let y: Vec<_> = (0..n).map(|i| (i % 53) as f32 / 64.).collect();
     upload(&d.buffers[0], &x);
     upload(&d.buffers[1], &y);
-    let eval = |i: usize| match name {
-        "add" => x[i] + y[i],
-        "saxpy" => x[i].mul_add(2.5, y[i]),
-        "compute" => chain(x[i]),
-        "alternating" if i % 2 == 1 => chain(x[i]),
-        "contiguous" if i >= n / 2 => chain(x[i]),
-        "group_sum" => x[i * width..n.min((i + 1) * width)].iter().sum(),
-        _ => x[i],
-    };
+    match name {
+        "add" => compare(&d, name, reps, |i| x[i] + y[i]),
+        "saxpy" => compare(&d, name, reps, |i| x[i].mul_add(2.5, y[i])),
+        "copy_values" => compare(&d, name, reps, |i| x[i]),
+        "compute" => compare(&d, name, reps, |i| chain(x[i])),
+        "alternating" => compare(
+            &d,
+            name,
+            reps,
+            |i| if i % 2 == 1 { chain(x[i]) } else { x[i] },
+        ),
+        "contiguous" => compare(
+            &d,
+            name,
+            reps,
+            |i| if i >= n / 2 { chain(x[i]) } else { x[i] },
+        ),
+        "group_sum" => compare(&d, name, reps, |i| {
+            x[i * width..n.min((i + 1) * width)].iter().sum()
+        }),
+        _ => anyhow::bail!("unknown kernel {name}"),
+    }
+}
+
+fn compare(
+    d: &Dispatch<'_>,
+    name: &str,
+    reps: usize,
+    eval: impl Fn(usize) -> f32 + Sync,
+) -> Result<()> {
+    use rayon::prelude::*;
+    let n = d.params.n;
+    let width = d.width;
+    let out = d.buffers[2].length() / 4;
     let mut reference = vec![0.; out];
     let mut cpu = Vec::new();
     let mut rayon = Vec::new();
     let mut gpu = Vec::new();
     let mut wall = Vec::new();
-    for iter in 0..reps + 1 {
+    let mut clock = carlo_gpu_pricing::StageClock::from_env();
+    for iter in 0..=reps {
         let start = Instant::now();
         reference
             .iter_mut()
@@ -200,7 +280,8 @@ fn experiment(m: &Metal, name: &str, n: usize, width: usize, reps: usize) -> Res
             .for_each(|(i, v)| *v = eval(i));
         let par = start.elapsed();
         let start = Instant::now();
-        let kernel = d.execute()?;
+        clock.restart();
+        let kernel = d.execute(&mut clock)?;
         let elapsed = start.elapsed();
         ensure!(d.output() == reference, "{name} disagrees with CPU");
         if iter > 0 {
@@ -229,8 +310,9 @@ fn price(m: &Metal, c: &carlo_gpu_pricing::Case) -> Result<()> {
     let pipeline = m.pipeline("gbm")?;
     let compile = start.elapsed();
     ensure!(
-        c.width as usize <= pipeline.maxTotalThreadsPerThreadgroup(),
-        "group width exceeds pipeline limit"
+        c.width as usize <= pipeline.maxTotalThreadsPerThreadgroup()
+            && u64::from(c.n.div_ceil(c.width)) * u64::from(c.width) <= 1u64 << 32,
+        "dispatch exceeds pipeline or indexing limit"
     );
     let start = Instant::now();
     let [forward, strike, drift, vol, sign] = c.constants();
@@ -252,10 +334,14 @@ fn price(m: &Metal, c: &carlo_gpu_pricing::Case) -> Result<()> {
         params,
     };
     eprintln!("pipeline={compile:?} buffers={:?}", start.elapsed());
+    let mut clock = carlo_gpu_pricing::StageClock::from_env();
     carlo_gpu_pricing::measure(c, |z, out| {
+        clock.restart();
         upload(&d.buffers[0], z);
-        let time = d.execute()?;
+        clock.mark("input_copy");
+        let time = d.execute(&mut clock)?;
         out.copy_from_slice(d.output());
+        clock.mark("output_copy");
         Ok(Some(time))
     })?;
     Ok(())
@@ -269,6 +355,17 @@ pub fn run() -> Result<()> {
             let pipeline = m.pipeline("add")?;
             let device = &m.device;
             println!(
+                "metal4={} stage_counters={} dispatch_counters={}",
+                device.supportsFamily(MTLGPUFamily::Metal4),
+                device.supportsCounterSampling(MTLCounterSamplingPoint::AtStageBoundary),
+                device.supportsCounterSampling(MTLCounterSamplingPoint::AtDispatchBoundary)
+            );
+            if let Some(sets) = device.counterSets() {
+                for set in sets.iter() {
+                    println!("counter_set={}", set.name());
+                }
+            }
+            println!(
                 "device={} unified={} simd_width={} pipeline_max_threads={} device_max_threads={:?} threadgroup_bytes={} working_set_bytes={} counter_sets={}",
                 device.name(),
                 device.hasUnifiedMemory(),
@@ -280,6 +377,7 @@ pub fn run() -> Result<()> {
                 device.counterSets().map_or(0, |v| v.len())
             );
         }
+        Some("private") => private_round_trip(&m, 1_000_003)?,
         Some("gbm") => {
             let c = carlo_gpu_pricing::Case::parse(&args[1..])?;
             price(&m, &c)?;
@@ -310,7 +408,7 @@ pub fn run() -> Result<()> {
                 experiment(&m, name, n, w, reps)?;
             }
         }
-        _ => anyhow::bail!("expected info, gbm or fundamentals"),
+        _ => anyhow::bail!("expected info, private, gbm or fundamentals"),
     }
     Ok(())
 }
@@ -322,6 +420,16 @@ mod tests {
     #[ignore = "requires physical Metal device"]
     fn tails_and_singletons() -> Result<()> {
         let m = Metal::new()?;
+        let pipe = m.pipeline("add")?;
+        assert!(
+            pipe.threadExecutionWidth() > 0
+                && pipe.threadExecutionWidth() <= pipe.maxTotalThreadsPerThreadgroup()
+        );
+        assert!(m.device.maxThreadgroupMemoryLength() >= 32 * 4);
+        assert!(m.buffer(0).is_err());
+        assert!(m.buffer(usize::MAX).is_err());
+        assert_eq!(std::mem::offset_of!(Params, sign), 20);
+        private_round_trip(&m, 33)?;
         for n in [1, 31, 32, 33, 257] {
             for name in [
                 "add",

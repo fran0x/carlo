@@ -7,3 +7,4 @@ publish = false
 [dependencies]
 carlo = { path = "../../crates/carlo", features = ["gpu-experiments"] }
 anyhow = "1"
+rayon = "1.12"

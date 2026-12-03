@@ -153,13 +153,15 @@ pub fn measure(
         let total = ms(start);
         if rep == 0 {
             cold = total;
+            let mut reference_mean = 0.;
             let mut max32 = 0f64;
             let mut max64 = 0f64;
             let drift = -0.5 * case.sigma * case.sigma * case.opt.t;
             let vol = case.sigma * case.opt.t.sqrt();
-            for ((&z, &z32), &y) in normals.iter().zip(&input).zip(&out) {
+            for (i, ((&z, &z32), &y)) in normals.iter().zip(&input).zip(&out).enumerate() {
                 let terminal = case.forward * (drift + vol * z).exp();
                 let ref64 = case.opt.payoff(terminal);
+                reference_mean += (ref64 - reference_mean) / (i + 1) as f64;
                 let ref32 = ((f * (d + v * z32).exp() - k) * sign).max(0.);
                 let scale = terminal.max(case.opt.k);
                 let err = (f64::from(y) - ref64).abs();
@@ -175,6 +177,11 @@ pub fn measure(
                 max64 = max64.max(err);
             }
             let reference = baseline.context("missing CPU estimate")?;
+            ensure!(
+                (reference_mean - reference.price).abs()
+                    <= 1e-10 * case.forward.max(reference.price),
+                "shared FP64 paths disagree with Carlo"
+            );
             result = (price, se, price - reference.price, max32, max64);
             first = Some((price, se));
         } else {
@@ -198,6 +205,20 @@ pub fn measure(
     }
     let [seq, par, rng, cast, host, reduce, total, gpu] = times.each_mut().map(|x| median(x));
     let (price, se, bias, max32, max64) = result;
+    eprintln!(
+        "million_paths_per_s={:.3} seq_speedup={:.3} rayon_speedup={:.3} ci95=[{:.6},{:.6}]",
+        n as f64 / total / 1000.,
+        seq / total,
+        par / total,
+        price - 1.96 * se,
+        price + 1.96 * se
+    );
+    for quantile in [95, 99] {
+        if case.reps >= 100 {
+            let rank = (quantile * case.reps).div_ceil(100) - 1;
+            eprintln!("total_p{quantile}_ms={:.6}", times[6][rank]);
+        }
+    }
     println!(
         "paths,width,reps,seed,right,seq_ms,rayon_ms,rng_ms,cast_ms,host_dispatch_ms,reduce_ms,total_ms,device_ms,first_total_ms,price,se,black76,paired_bias,max_path_fp32,max_path_fp64"
     );
@@ -206,4 +227,49 @@ pub fn measure(
         case.width, case.reps, case.seed, case.opt.right
     );
     Ok(())
+}
+
+/// Optional host-side breakdown for diagnostic runs, written to stderr.
+/// Use separate invocations with tracing disabled for published total latency.
+pub struct StageClock(Option<Instant>);
+
+impl StageClock {
+    pub fn from_env() -> Self {
+        Self(std::env::var_os("CARLO_STAGE_TIMES").map(|_| Instant::now()))
+    }
+    pub fn mark(&mut self, stage: &str) {
+        if let Some(start) = &mut self.0 {
+            eprintln!("{stage}_us={:.3}", start.elapsed().as_secs_f64() * 1e6);
+            *start = Instant::now();
+        }
+    }
+    pub fn restart(&mut self) {
+        if self.0.is_some() {
+            self.0 = Some(Instant::now());
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn sample_moments_and_invalid_parameters() {
+        assert_eq!(moments(&[3.]), (3., 0.));
+        assert_eq!(moments(&[1., 3.]), (2., 1.));
+        for input in [
+            "0",
+            "10 0",
+            "10 32 0",
+            "10 32 2 42 invalid",
+            "10 32 2 42 call NaN",
+            "10 32 2 42 call 72000 0.21 1e100",
+        ] {
+            let args = input
+                .split_whitespace()
+                .map(str::to_owned)
+                .collect::<Vec<_>>();
+            assert!(Case::parse(&args).is_err());
+        }
+    }
 }

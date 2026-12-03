@@ -108,3 +108,16 @@ gpu-test:
 # Terminal GBM, followed by optional paths, width, reps, seed, right, strike, expiry, vol, forward
 gpu-bench backend="metal" *ARGS:
     cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-{{backend}} -- gbm {{ARGS}}
+
+# Measure an explicit shared/private/shared staging round trip
+gpu-private:
+    cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-metal -- private
+
+# Check paired errors and analytical prices across seeds and financial regimes
+gpu-validate:
+    cargo build --locked --manifest-path gpu/Cargo.toml --release --workspace
+    python3 gpu/validation.py
+
+# Same FP32 arithmetic, host RNG and FP64 reduction as the GPU pipeline
+gpu-cpu-control mode="sequential" *ARGS:
+    cargo run --locked --manifest-path gpu/Cargo.toml --release --bin cpu-fp32 -- {{mode}} {{ARGS}}
