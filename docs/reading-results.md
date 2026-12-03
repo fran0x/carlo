@@ -78,8 +78,7 @@ formula.
 
 ![Standard error falls as the path count grows](assets/monte-carlo-convergence.svg)
 
-*A fixed GBM example. Four times as many paths roughly halves the standard error.
-[Editable Excalidraw source](assets/monte-carlo-convergence.excalidraw).*
+*A fixed GBM example. Four times as many paths roughly halves the standard error.*
 
 ## What `just checks` is telling you
 
@@ -126,8 +125,7 @@ downward, so **skew** is the more precise description.
 
 ![Synthetic observations, a Heston fit and flat GBM volatility](assets/synthetic-volatility-smile.svg)
 
-*This teaching chart is synthetic. It shows the shape without redistributing Deribit market data.
-[Editable Excalidraw source](assets/synthetic-volatility-smile.excalidraw).*
+*This teaching chart is synthetic. It shows the shape without redistributing Deribit market data.*
 
 `data/heston.json` contains:
 
@@ -185,8 +183,7 @@ positive numbers. If the Rust benchmark reports `VaR 16,138, ES 18,735` at 99% c
 ![Loss distribution with VaR and expected shortfall](assets/var-loss-distribution.svg)
 
 *This chart uses the NumPy baseline, which gives VaR 16,632 and expected shortfall 18,808
-from different random draws. Red marks the worst 1%.
-[Editable Excalidraw source](assets/var-loss-distribution.excalidraw).*
+from different random draws. Red marks the worst 1%.*
 
 A risk manager might use these measures to set limits, allocate capital or compare two books.
 They do not predict the worst possible loss. Carlo uses a built-in sample book and assumed
@@ -247,8 +244,6 @@ differences as well as VaR and ES. See [numerical precision](gpu-architecture.md
 6. Add spreads, fees, liquidity, funding, stress scenarios and model-risk reserves where relevant.
 7. Re-run across snapshots and configurations; one deterministic run is not evidence of stability.
 
-The SVGs are exports of the editable Excalidraw files stored beside them. Regenerate every
-documentation visual with `just docs-assets`; this requires Node.js 22 or newer and an installed
-Chrome, Chromium, Edge or Firefox. `npx` downloads the pinned official Excalidraw CLI if it is not
-already cached. The visual sources use fixed offline values and do not contain downloaded market
-observations.
+The illustrations are editable SVG sources in [assets](assets/). The statistical
+illustrations preserve the earlier fixed teaching data; the latency chart uses the recorded
+benchmark CSVs. No downloaded market observations are included.

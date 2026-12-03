@@ -20,8 +20,6 @@ The offline research path and the live feed both end at the same Rust pricing co
 
 ![The offline and live paths share the same Rust pricing core](docs/assets/repo-in-one-minute.svg)
 
-[Editable Excalidraw source](docs/assets/repo-in-one-minute.excalidraw)
-
 The `carlo` crate owns the pricing models and the shared Monte Carlo engine. Python fetches
 and explores the data, supplies NumPy and Numba versions to compare against, and calibrates
 Heston with QuantLib. `carlo-py` connects that Python work to Rust. `carlo-live` uses the

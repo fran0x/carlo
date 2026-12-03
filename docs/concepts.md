@@ -15,8 +15,6 @@ Pricing and risk use the same simulated futures but summarize them differently:
 
 ![Possible futures become either a model price or a loss distribution](assets/concepts-overview.svg)
 
-[Editable Excalidraw source](assets/concepts-overview.excalidraw)
-
 ## The basic objects
 
 An **option** is a contract linked to an asset such as Bitcoin.

@@ -10,19 +10,7 @@ out-of-order execution to reduce the latency of complex instruction streams.
 A GPU emphasizes parallel arithmetic and schedules other ready groups when
 one group stalls. Both support parallelism; neither is universally faster.
 
-```mermaid
-flowchart LR
-  subgraph CPU["CPU: latency-oriented"]
-    C1["Core: control + arithmetic"] --- C2["Core: control + arithmetic"]
-    C1 --- CC["Caches"]
-    C2 --- CC
-  end
-  subgraph GPU["GPU: throughput-oriented"]
-    S["Scheduler and shared resources"] --> L1["Parallel arithmetic lanes"]
-    S --> L2["Parallel arithmetic lanes"]
-    S --> L3["Parallel arithmetic lanes"]
-  end
-```
+![cpu gpu architecture](assets/cpu-gpu-architecture.svg)
 
 | Dimension | CPU | GPU |
 |---|---|---|
@@ -43,18 +31,7 @@ The recorded machine has 14 CPU cores (10 performance, 4 efficiency), 30 GPU
 cores and 36 GB of unified memory. The 30-core configuration has a rated
 300 GB/s memory bandwidth, not a measured application bandwidth.
 
-```mermaid
-flowchart TB
-  subgraph Discrete["Typical discrete GPU"]
-    C["CPU"] --- R["System RAM"]
-    C <-->|PCIe| G["GPU"]
-    G --- V["VRAM"]
-  end
-  subgraph Apple["Apple Silicon"]
-    A["14 CPU cores"] --- U["Unified physical memory"]
-    B["30 GPU cores"] --- U
-  end
-```
+![unified memory](assets/unified-memory.svg)
 
 Suitable shared Metal buffers avoid explicit copies between distinct physical
 memory pools. Allocations, conversions, cache traffic and synchronization
@@ -68,35 +45,14 @@ by the scheduler.
 
 ## 3. Host, kernel and dispatch
 
-```mermaid
-sequenceDiagram
-    participant H as Rust host
-    participant Q as Metal queue
-    participant G as GPU
-    participant M as Buffers
-    H->>M: Prepare inputs
-    H->>Q: Encode and submit
-    Q->>G: Dispatch threadgroups
-    G->>M: Read inputs and write output
-    G-->>H: Completion
-    H->>M: Consume output
-```
+![host kernel](assets/host-kernel.svg)
 
 The host manages devices, pipelines and resources. A kernel is a function
 executed by many logical invocations. The measured Metal pipeline reports
 32 SIMD lanes, up to 1,024 threads per group and 32 KiB of group memory.
 Query actual pipeline limits rather than hardcoding these.
 
-```mermaid
-flowchart TD
-  G["Grid: 1,000,064 invocations"] --> A["Group 0: 128 threads"]
-  G --> B["Group 1: 128 threads"]
-  G --> C["... group 7812"]
-  A --> S0["SIMD group 0: 32 lanes"]
-  A --> S1["SIMD group 1: 32 lanes"]
-  A --> S2["SIMD group 2: 32 lanes"]
-  A --> S3["SIMD group 3: 32 lanes"]
-```
+![dispatch hierarchy](assets/dispatch-hierarchy.svg)
 
 Uniform dispatch of one million paths at width 128 requires 7,813 groups
 and 64 padding threads. A bounds check prevents invalid accesses. In a
@@ -109,16 +65,7 @@ CPU SIMD operates on several values with one instruction. GPU threads
 execute in SIMD groups (a SIMT-like model). Rayon distributes work across
 CPU cores; it is complementary to vectorization.
 
-```mermaid
-flowchart LR
-  subgraph Uniform["Uniform group"]
-    A["All lanes active"] --> B["Execute branch A"]
-  end
-  subgraph Divergent["Mixed branch decisions"]
-    C["Mixed lanes"] --> D["Branch A: some lanes active"]
-    D --> E["Branch B: remaining lanes active"]
-  end
-```
+![branch divergence](assets/branch-divergence.svg)
 
 Divergence can reduce useful work; early termination may still save time.
 Carlo's Heston QE and barrier kernels illustrate this trade-off. The recorded
@@ -131,24 +78,15 @@ the same field; array of structures can be appropriate when lanes use all
 fields. Carlo's terminal shaders read contiguous draws and write contiguous
 payoffs. Path kernels retain price, variance and monitoring state locally.
 
+![Contiguous versus scattered memory access](assets/memory-coalescing.svg)
+
 Occupancy describes resident execution capacity relative to hardware limits.
 Registers, threadgroup memory and group size constrain it. High occupancy is
 not the same as high arithmetic utilization; neither was measured here.
 
 ## 5. Rust kernel choices
 
-```mermaid
-flowchart TD
-  H["Rust host"] --> M["objc2-metal: MSL"]
-  H --> W["wgpu: WGSL"]
-  H --> C["CubeCL: Rust DSL"]
-  W --> N["Naga translation"]
-  C --> K["Specialized Metal shader via wgpu"]
-  M --> R["Metal runtime/compiler"]
-  N --> R
-  K --> R
-  R --> G["Same Apple GPU"]
-```
+![rust backends](assets/rust-backends.svg)
 
 | Backend | Actual source | Trade-off |
 |---|---|---|
@@ -186,20 +124,7 @@ The CPU [engine](../crates/carlo/src/engine.rs) uses 256 fixed chunks with
 ChaCha8 streams and merges in chunk order, making sequential and parallel
 results identical. GPU threads can instead each compute an independent path.
 
-```mermaid
-flowchart TD
-  A["Parameters + seed"] --> P1["Path 0"]
-  A --> P2["Path 1"]
-  A --> P3["Path 2"]
-  A --> P4["Path N-1"]
-  P1 --> R1["Partial moments"]
-  P2 --> R1
-  P3 --> R2["Partial moments"]
-  P4 --> R2
-  R1 --> R["Merge counts, means and M2"]
-  R2 --> R
-  R --> O["Price + standard error"]
-```
+![parallel paths](assets/parallel-paths.svg)
 
 Sampling error falls as the inverse square root of independent path count.
 Sixfold throughput buys about sqrt(6) times less sampling error for a fixed
@@ -212,15 +137,7 @@ than an entire stored trajectory. See [paths.metal](../gpu/metal/src/paths.metal
 
 ## 7. Redesign the entire pipeline
 
-```mermaid
-flowchart LR
-  subgraph First["Shared-draw Metal"]
-    A["CPU RNG"] --> B["GPU payoff"] --> C["CPU read N payoffs + reduce"]
-  end
-  subgraph Fused["GPU-native tree"]
-    D["GPU Philox + payoff"] --> E["Local moments"] --> F["Merge moments"] --> G["CPU reads 12 bytes"]
-  end
-```
+![pipeline redesign](assets/pipeline-redesign.svg)
 
 Philox maps seed, path, step and dimension to a key and counter. Logical
 draws do not depend on group width. Box-Muller converts open-interval
@@ -230,6 +147,8 @@ The [reduction kernel](../gpu/metal/src/reduction.metal) merges count, mean
 and squared deviations (M2). One million FP32 payoffs represent 4 MB of
 logical output; the final tree summary is 12 bytes. This is output size,
 not measured memory traffic or PCIe transfer.
+
+![Hierarchical moment reduction](assets/tree-reduction.svg)
 
 ## 8. Performance engineering
 
@@ -248,6 +167,8 @@ Bandwidth limits the low-intensity regime; peak computation limits the
 high-intensity regime. Dependencies, special functions and divergence can
 lower actual performance. Carlo has not measured its roofline positions.
 
+![Conceptual roofline](assets/roofline.svg)
+
 ### Fixed overhead and crossover
 
 $$
@@ -258,6 +179,8 @@ If the effective GPU per-path cost is smaller, the simplified crossover is
 $N^*=T_0/(t_c-t_g)$. With hypothetical 100 microsecond overhead and 10 versus
 100 million paths/s, crossover is about 1,111 paths. Real crossover depends
 on workload and resource reuse.
+
+![Hypothetical CPU/GPU crossover](assets/cpu-gpu-crossover.svg)
 
 ![Recorded shared-draw pricing latency](assets/gpu-latency.svg)
 
@@ -275,11 +198,7 @@ Source: [recorded fixtures and CSVs](gpu-benchmarks.md#reproduce-the-readme-tabl
 The last row is about 5.95 times faster than Rayon, but changes RNG and
 precision too. It is an end-to-end implementation comparison.
 
-```mermaid
-flowchart LR
-  A["Prepare"] --> B["Encode and submit"] --> C["Device execution"]
-  C --> D["Wait / read"] --> E["Aggregate"] --> F["Price ready"]
-```
+![execution timeline](assets/execution-timeline.svg)
 
 Measure the entire chain and device intervals separately. Host dispatch can
 include device execution, so do not sum overlapping intervals. Separate cold
@@ -296,16 +215,7 @@ setup from warm execution and compare with a strong batched CPU baseline.
 Metal does not expose general-purpose native FP64 shader arithmetic.
 FP64 host aggregation cannot recover information lost during FP32 paths.
 
-```mermaid
-flowchart TD
-  Z["Same logical random samples"] --> A["CPU FP64"]
-  Z --> B["CPU FP32"]
-  Z --> C["GPU FP32"]
-  A --> V["Paired numerical differences"]
-  B --> V
-  C --> V
-  X["Black-76 analytic reference"] --> V
-```
+![precision validation](assets/precision-validation.svg)
 
 Shared samples isolate arithmetic differences; independent seeds investigate
 sampling uncertainty. Black-76 is an analytical reference under equivalent
@@ -322,19 +232,7 @@ to 0.0344. Tail membership alone did not reveal the problem.
 
 ## 10. Nested Monte Carlo and trading architecture
 
-```mermaid
-flowchart TD
-  P["Portfolio today"] --> S1["Outer scenario 1"]
-  P --> S2["Outer scenario 2"]
-  P --> S3["Outer scenario N"]
-  S1 --> I1["Inner path batch + reduction"]
-  S2 --> I2["Inner path batch + reduction"]
-  S3 --> I3["Inner path batch + reduction"]
-  I1 --> L["Portfolio loss distribution"]
-  I2 --> L
-  I3 --> L
-  L --> R["VaR + expected shortfall"]
-```
+![nested monte carlo](assets/nested-monte-carlo.svg)
 
 10,000 scenarios times 1,000 inner paths gives 10 million inner paths per
 nested instrument, before time stepping and today's quadrature valuations.
