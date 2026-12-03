@@ -107,7 +107,7 @@ def finish(parts, name):
 
 
 def subtitle_for(row, unit):
-    return f'{row["cpu"]} · {int(row["paths"]):,} {unit} · seed {row["seed"]} · {row["reps"]} warm runs'
+    return f"{row['cpu']} · {int(row['paths']):,} {unit} · seed {row['seed']} · {row['reps']} warm runs"
 
 
 def unified_chart():
@@ -167,7 +167,9 @@ def rng_chart():
             bar(parts, x, y, 132, value, maximum, color)
             parts.append(text(x + 207, y + 13, f"{value:.3f}", 14, INK, "end"))
     parts.append(text(32, 512, "Warm median ms · shared scale · absent rows were not measured.", 14))
-    parts.append(text(32, 534, "Raw words differ in width; GPU normals use FP32, CPU normals use FP64.", 14))
+    parts.append(
+        text(32, 534, "Raw word widths vary. Philox normals use FP32 on CPU and GPU; other generators use FP64.", 14)
+    )
     parts.append(text(32, 556, f"Source: {name}.csv · allocation boundaries differ by implementation.", 14))
     finish(parts, name)
 

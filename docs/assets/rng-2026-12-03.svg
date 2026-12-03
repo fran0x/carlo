@@ -95,6 +95,6 @@
 <rect x="702" y="447" width="16.297" height="13" rx="3" fill="#0d9488"/>
 <text x="909" y="460" font-size="14" fill="#172b43" text-anchor="end" font-weight="400">0.230</text>
 <text x="32" y="512" font-size="14" fill="#52647b" text-anchor="start" font-weight="400">Warm median ms · shared scale · absent rows were not measured.</text>
-<text x="32" y="534" font-size="14" fill="#52647b" text-anchor="start" font-weight="400">Raw words differ in width; GPU normals use FP32, CPU normals use FP64.</text>
+<text x="32" y="534" font-size="14" fill="#52647b" text-anchor="start" font-weight="400">Raw word widths vary. Philox normals use FP32 on CPU and GPU; other generators use FP64.</text>
 <text x="32" y="556" font-size="14" fill="#52647b" text-anchor="start" font-weight="400">Source: rng-2026-12-03.csv · allocation boundaries differ by implementation.</text>
 </g></svg>
