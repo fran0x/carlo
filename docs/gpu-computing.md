@@ -5,6 +5,10 @@ that and still lost to parallel Rust. Following one option through the calculati
 why. For the machine, workload and benchmarks behind these results, see the
 [reproduction guide](gpu-benchmarks.md).
 
+For the underlying computer architecture, dispatch hierarchy, memory model and
+precision trade-offs, see the illustrated [hardware guide](gpu-architecture.md).
+This chapter concentrates on recorded experiments.
+
 ## How do CPUs and GPUs divide the work?
 
 Start with the [four-path example](concepts.md#cpu-and-gpu-basics) for the arithmetic.

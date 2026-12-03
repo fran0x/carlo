@@ -196,6 +196,11 @@ inputs and a later Rust toolchain than steps 1–8.
 **Lesson:** time the whole price. For a book of options, also check whether both implementations
 share work across strikes. [GPU journey](gpu-computing.md) · [Machine and commands](gpu-benchmarks.md)
 
+The [illustrated architecture guide](gpu-architecture.md) explains the hardware
+behind these findings: SIMD groups, memory, random streams, reduction and precision.
+The lesson is to batch work, avoid unnecessary materialization and compare against
+a CPU that also reuses work.
+
 ## Reproducing these numbers
 
 **Steps 1–8:** Apple Silicon, 14 cores, macOS; Python 3.13, NumPy 2.5, Numba 0.68; Rust 1.97.

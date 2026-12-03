@@ -28,6 +28,14 @@ register pressure and occupancy were unmeasured. To inspect first-call costs or 
 tails, run the shared-draw benchmark with 101 repetitions. Driver caches may persist across
 processes.
 
+## Interpret timing boundaries
+
+The shared-draw Metal run at one million paths records 0.097 ms of device time,
+but 11.166 ms of full pricing time. Host dispatch includes device execution and
+waiting: do not add device time to it again. The Philox-plus-tree comparison
+against Rayon changes RNG and precision, so it measures complete implementations,
+not pure hardware speedup. See [performance engineering](gpu-architecture.md#8-performance-engineering).
+
 ## Reproduce the README table
 
 Price a European call with 1,000,000 paths, forward 67,931.42, strike 72,000, expiry

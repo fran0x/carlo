@@ -225,6 +225,18 @@ For a batch, also check whether the CPU baseline reuses simulated terminals acro
 
 For accuracy, a paired difference measures how much two implementations disagree on the same random draws. Monte Carlo standard error measures uncertainty from sampling. For gamma, the shared-shock FP64 replay lets you see rounding error grow as the bump shrinks, even when both implementations use the same seed.
 
+### Separate four sources of error
+
+| Error | How to investigate |
+|---|---|
+| Sampling | Independent seeds and standard error |
+| Arithmetic | Replay identical draws in FP32 and FP64 |
+| Discretization | Refine the time grid without changing contract monitoring |
+| Model | Compare calibration and stress assumptions |
+
+A correct aggregate can conceal an incorrect scenario. Inspect individual loss
+differences as well as VaR and ES. See [numerical precision](gpu-architecture.md#9-numerical-precision).
+
 ## Before you trust a number
 
 1. Identify the snapshot, model, path count, time steps, seed and machine.

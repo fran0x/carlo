@@ -98,6 +98,11 @@ reference uses 64-bit arithmetic; the GPU uses 32-bit arithmetic. The first five
 the same random draws; the last two share a different generator. Small jobs can still favor
 the CPU. [GPU lessons and measurements](docs/gpu-computing.md) · [Reproduce the table](docs/gpu-benchmarks.md#reproduce-the-readme-table)
 
+## Learn the hardware behind the results
+
+The illustrated [CPU and GPU architecture guide](docs/gpu-architecture.md) connects
+hardware, Rust kernels, numerical precision and performance to the actual experiments.
+
 ## Limits
 
 - VaR uses a built-in sample book; it cannot import private positions.

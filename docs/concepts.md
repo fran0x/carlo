@@ -82,6 +82,14 @@ the price you requested. Throughput is how many paths finish per second. In a mu
 simulation, day two of one path still needs day one's price. Thousands of *different*
 paths can advance at the same time. [How Carlo maps paths onto the M3 Max](gpu-computing.md#how-do-cpus-and-gpus-divide-the-work)
 
+### Model, sampler and execution engine
+
+GBM or Heston defines the model; Monte Carlo estimates an expectation by sampling;
+Rust, Rayon or Metal determines how arithmetic executes. Pricing uses risk-neutral
+dynamics, while risk scenarios require assumptions about future market moves.
+Changing hardware should not silently change the contract or probability measure.
+See the [hardware guide](gpu-architecture.md).
+
 ## Three ways to describe the market
 
 **Geometric Brownian motion (GBM)** is the simplest model here. The price moves randomly, while

@@ -25,3 +25,24 @@ memorise these; come back when a result uses a term you do not recognise.
 | **VaR / expected shortfall** | Value at Risk is a loss threshold exceeded only in a chosen fraction of scenarios. Expected shortfall is the average loss beyond that threshold. |
 | **Nested Monte Carlo** | A simulation inside each scenario of another simulation. It is useful when the inner product has no formula, but it is expensive. |
 | **Common random numbers** | Reusing the same random draws for two valuations so that simulation noise cancels when you compare them. |
+
+## Hardware and performance
+
+| Term | Meaning |
+|---|---|
+| Latency / throughput | Time per request / work per unit time |
+| Host / kernel | CPU controller / GPU function |
+| Dispatch / grid | Submission / logical invocations |
+| SIMD group | Lanes executing instructions together |
+| Threadgroup | Threads cooperating through local memory and barriers |
+| Divergence | Lanes taking different control-flow paths |
+| Coalescing | Combining adjacent memory accesses |
+| Occupancy | Resident execution capacity relative to limits |
+| Unified memory | Shared physical CPU/GPU memory |
+| Reduction | Combine values into aggregate statistics |
+| Arithmetic intensity | Operations per byte moved |
+| FP32 / FP64 | Single / double precision arithmetic |
+| Counter-based RNG | Draws derived from a key and counter |
+| Roofline | Compute and bandwidth performance bound |
+
+See the [architecture guide](gpu-architecture.md).
