@@ -49,24 +49,24 @@ ChaCha8; the reduction command uses GPU Philox draws. Read its `cpu` and `tree` 
 for the last two README times. Both price identical GPU paths with a warm-up and 101
 timed calls. The tree's p95 and p99 were 0.349 and 0.593 ms. These are separate benchmark
 runs on the same host. The 6× comparison includes changes in RNG and precision.
-[Metal](metal.csv) · [wgpu](wgpu.csv) · [CubeCL](cubecl.csv) · [Reduction](reduction.csv)
+[Metal](../../gpu/results/metal.csv) · [wgpu](../../gpu/results/wgpu.csv) · [CubeCL](../../gpu/results/cubecl.csv) · [Reduction](../../gpu/results/reduction.csv)
 
 For an arithmetic control, run `just gpu-cpu-control parallel 1000000 128 11 42 call`.
 It computes payoffs on the CPU in FP32 with the same input and host FP64 reduction as
 the shared-draw GPU experiment. Run `just gpu-validate` to check shared-sample pricing
 against the CPU reference and analytical Black-76 prices across seeds and contracts.
-[Validation results](validation.csv)
+[Validation results](../../gpu/results/validation.csv)
 
 ## Run another experiment
 
 | Question | Example command | Recorded results |
 |---|---|---|
-| What do dispatch, arithmetic and memory access cost? | `just gpu-fundamentals 1000003 128 11`; `just gpu-private` measures staging through private storage | [Fundamentals](fundamentals.csv) |
-| What changes when the GPU generates the draws? | `just gpu-rng 1000000 128 11 42 call` | [Philox](philox.csv) · [shared-draw control](philox-shared-control.csv) |
-| How does reduction order affect accuracy and repeatability? | `just gpu-reduce all 1000000 128 21 42 call` | [Reductions](reduction.csv) · [CPU control](reduction-cpu-control.csv) |
-| How do Heston paths perform with discrete monitoring? | `just gpu-paths qe asian 100003 76 5` | [Paths](paths.csv) |
-| Can strikes share terminals when computing Greeks? | `just gpu-greeks 100003 8 11 42` | [Greeks](greeks.csv) |
-| Does near-barrier replay improve nested risk accuracy? | `just gpu-risk 10000 1000 1 5 1 10001` | [Risk](risk.csv) |
+| What do dispatch, arithmetic and memory access cost? | `just gpu-fundamentals 1000003 128 11`; `just gpu-private` measures staging through private storage | [Fundamentals](../../gpu/results/fundamentals.csv) |
+| What changes when the GPU generates the draws? | `just gpu-rng 1000000 128 11 42 call` | [Philox](../../gpu/results/philox.csv) · [shared-draw control](../../gpu/results/philox-shared-control.csv) |
+| How does reduction order affect accuracy and repeatability? | `just gpu-reduce all 1000000 128 21 42 call` | [Reductions](../../gpu/results/reduction.csv) · [CPU control](../../gpu/results/reduction-cpu-control.csv) |
+| How do Heston paths perform with discrete monitoring? | `just gpu-paths qe asian 100003 76 5` | [Paths](../../gpu/results/paths.csv) |
+| Can strikes share terminals when computing Greeks? | `just gpu-greeks 100003 8 11 42` | [Greeks](../../gpu/results/greeks.csv) |
+| Does near-barrier replay improve nested risk accuracy? | `just gpu-risk 10000 1000 1 5 1 10001` | [Risk](../../gpu/results/risk.csv) |
 
 For a complete serial sweep, choose `metal`, `wgpu`, `cubecl`, `reduce`, `paths`, `greeks`
 or `risk`. CSV goes to stdout and build and device details go to stderr.
