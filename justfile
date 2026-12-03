@@ -137,3 +137,7 @@ gpu-reduce method="all" *ARGS:
 # Heston paths with a shared-shock CPU validation prefix and warm timings
 gpu-paths scheme="euler" payoff="asian" *ARGS:
     cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-metal -- paths {{scheme}} {{payoff}} {{ARGS}}
+
+# Batch GBM price and Greeks; paths, contracts, repetitions, seed, spot bump, vol bump, width
+gpu-greeks *ARGS:
+    cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-metal -- greeks {{ARGS}}

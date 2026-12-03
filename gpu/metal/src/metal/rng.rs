@@ -25,7 +25,7 @@ fn uniform(word: u32) -> f32 {
     ((word >> 9) as f32 + 0.5) / 8388608.0
 }
 
-fn normal(i: u32, seed: u64, step: u32, dim: u32) -> f32 {
+pub(super) fn normal(i: u32, seed: u64, step: u32, dim: u32) -> f32 {
     let [a, b, ..] = philox([i, 0, step, dim], seed);
     (-2.0 * uniform(a).ln()).sqrt() * (std::f32::consts::TAU * uniform(b)).cos()
 }
