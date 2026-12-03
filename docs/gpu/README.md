@@ -10,8 +10,9 @@
 | 5 | [GPU Philox draws, payoffs and hierarchical reduction](parallel-reduction.md) | `just gpu-reduce tree` |
 | 6 | [Heston stepping and discrete payoff monitoring on Metal](path-dependent.md) | `just gpu-paths qe asian` |
 | 7 | [Batched European Greeks on CPU and Metal](batched-greeks.md) | `just gpu-greeks` |
+| 8 | [Nested portfolio revaluation and FP64 VaR / expected shortfall](nested-risk.md) | `just gpu-risk` |
 
-Phase 8, nested Monte Carlo for VaR and Expected Shortfall, remains on the [roadmap](architecture.md). The [reproduction guide](reproducing.md) lists prerequisites, argument order and CSV sweeps.
+The [reproduction guide](reproducing.md) lists prerequisites, argument order and CSV sweeps.
 
 ## Starting point
 

@@ -27,12 +27,13 @@ The optional GBM arguments, in order, are path count, threadgroup width, timed r
 | `just gpu-reduce all 1000000 128 21 42 call` | GPU-generated payoffs with different CPU and GPU reduction methods |
 | `just gpu-paths qe asian 100003 76 5` | Heston Asian pricing across 76 monitoring dates, with shared-shock CPU replay |
 | `just gpu-greeks 100003 8 11 42` | Prices and Greeks for eight European contracts, including batched Rayon and two Metal layouts |
+| `just gpu-risk 2000 500 1 5` | Five-position book, 2,000 scenarios and 500 shared inner paths, including CPU, Metal and selective FP64 barrier replay |
 
-Heston and Greeks take different positional arguments from the terminal GBM recipes. The [Heston guide](path-dependent.md) lists the optional contract and variance parameters. The [Greeks guide](batched-greeks.md) defines the fixture, bump units and per-instrument CSV columns.
+Heston and Greeks take different positional arguments from the terminal GBM recipes. The [Heston guide](path-dependent.md) lists the optional contract and variance parameters. The [Greeks guide](batched-greeks.md) defines the fixture, bump units and per-instrument CSV columns. The [risk guide](nested-risk.md) covers the portfolio fixture, row batches and tail metrics.
 
 ## Save a benchmark sweep
 
-Run one sweep at a time and redirect stdout to a fresh CSV. Metadata goes to stderr. A CSV row records the median of each phase independently, so the component medians need not sum to the median total. The terminal GBM and reduction harnesses report nearest-rank p95 and p99 for at least 100 timed repetitions. Heston and batched Greeks report medians.
+Run one sweep at a time and redirect stdout to a fresh CSV. Metadata goes to stderr. A CSV row records the median of each phase independently, so the component medians need not sum to the median total. The terminal GBM and reduction harnesses report nearest-rank p95 and p99 for at least 100 timed repetitions. Heston, batched Greeks and nested risk report medians.
 
 ```sh
 mkdir -p out
@@ -42,6 +43,7 @@ just gpu-sweep cubecl > out/cubecl.csv
 just gpu-sweep reduce > out/reduction.csv
 just gpu-sweep paths > out/paths.csv
 just gpu-sweep greeks > out/greeks.csv
+just gpu-sweep risk > out/risk.csv
 just gpu-bench metal 1000000 128 101
 CARLO_STAGE_TIMES=1 just gpu-bench metal 1000000 128 2
 ```

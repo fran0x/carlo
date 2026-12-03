@@ -49,4 +49,4 @@ Use `CARLO_SHADER_LOG=1 just gpu-bench wgpu 257 32 1` or `CUBECL_DEBUG_LOG=stder
 | 5. Aggregation | [Native Metal reduction results](parallel-reduction.md). Compare CPU FP64 Welford with group-local and hierarchical pairwise moments. Sweep widths and reduction order; include CPU/GPU synchronization and bytes returned. |
 | 6. Exotics | [Native Heston results](path-dependent.md). Compare Euler and QE on shared shocks, discrete Asian and barrier monitoring, early exit and multiple paths per thread. |
 | 7. Greeks | [Batched European results](batched-greeks.md). Compare independent contract tiles with shared terminals, batched Rayon and FP64 replay across bump sizes. |
-| 8. Risk | Batch outer scenarios and stream inner paths. Preserve today's quadrature valuation, common draws, loss ordering and tail convention; compare VaR and ES against the existing book. |
+| 8. Risk | [Nested risk results](nested-risk.md). Batch scenario valuations and split inner paths across Metal groups. Compare identical-shock P&Ls, VaR, ES and tail membership with CPU FP64. |
