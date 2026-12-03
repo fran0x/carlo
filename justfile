@@ -151,5 +151,10 @@ gpu-sweep $experiment="metal":
         reduce) exec bash gpu/reduction-sweep.sh ;;
         paths) exec bash gpu/path-sweep.sh ;;
         greeks) exec bash gpu/greeks-sweep.sh ;;
-        *) echo "expected metal, wgpu, cubecl, reduce, paths or greeks" >&2; exit 2 ;;
+        risk) exec bash gpu/risk-sweep.sh ;;
+        *) echo "expected metal, wgpu, cubecl, reduce, paths, greeks or risk" >&2; exit 2 ;;
     esac
+
+# Compare CPU risk, GPU nested pricing and selective FP64 barrier replay; CPU computes VaR/ES
+gpu-risk *ARGS:
+    cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-metal -- risk {{ARGS}}
