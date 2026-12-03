@@ -96,7 +96,7 @@ cores, 36 GB unified memory, macOS 26.6.2 arm64. Rust 1.100.0, optimized release
 Each time covers a complete price after warm-up, including any wait for the GPU. The CPU
 reference uses 64-bit arithmetic; the GPU uses 32-bit arithmetic. The first five rows use
 the same random draws; the last two share a different generator. Small jobs can still favor
-the CPU. [GPU lessons and measurements](docs/gpu/README.md) · [Reproduce the table](docs/gpu/reproducing.md#reproduce-the-readme-table)
+the CPU. [GPU lessons and measurements](docs/gpu-computing.md) · [Reproduce the table](docs/gpu-benchmarks.md#reproduce-the-readme-table)
 
 ## Limits
 
@@ -119,5 +119,5 @@ the CPU. [GPU lessons and measurements](docs/gpu/README.md) · [Reproduce the ta
 - [The journey](docs/journey.md): detailed results, benchmarks and lessons.
 - [Reading the results](docs/reading-results.md): what each number means and how it is used.
 - [Glossary](docs/glossary.md): options and Monte Carlo terms used in the project.
-- [GPU experiments and commands](docs/gpu/README.md) for running the comparisons on Apple Silicon.
+- [GPU experiments and commands](docs/gpu-computing.md) for running the comparisons on Apple Silicon.
 - Licence: MIT (`LICENSE`). It does not cover Deribit data you download.

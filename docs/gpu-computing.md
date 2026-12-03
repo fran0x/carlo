@@ -3,7 +3,7 @@
 A GPU can price many independent futures at once. Carlo's first GPU pricer did exactly
 that and still lost to parallel Rust. Following one option through the calculation explains
 why. For the machine, workload and benchmarks behind these results, see the
-[reproduction guide](reproducing.md).
+[reproduction guide](gpu-benchmarks.md).
 
 ## 1. Where did the time go?
 
@@ -21,9 +21,9 @@ Metal, wgpu and CubeCL ran this same calculation on the same Apple GPU. Native M
 Apple's shader language; wgpu takes a portable WGSL shader; CubeCL compiles a kernel
 written in Rust. All three produced the same price to five decimal places. Their full
 latencies differed, so a comparison of shader times alone would miss part of the cost.
-[Shared-draw benchmark table](../../README.md#cpu-vs-gpu-on-the-m3-max)
+[Shared-draw benchmark table](../README.md#cpu-vs-gpu-on-the-m3-max)
 
-![Warm pricing latency by path count for three shared-draw GPU implementations and both CPU controls](../assets/gpu-latency.svg)
+![Warm pricing latency by path count for three shared-draw GPU implementations and both CPU controls](assets/gpu-latency.svg)
 
 ## 2. What changes if the GPU does more of the work?
 
@@ -36,7 +36,7 @@ The remaining cost was reading a million payoffs to calculate their statistics. 
 their counts, means and squared deviations; subsequent groups merge those summaries.
 Only 12 bytes reach the CPU. The full price then took **0.269 ms**. Apple Silicon's
 **unified memory** lets both processors access the same physical memory. The CPU still
-has to wait for the GPU and read any values it needs. [Reduction measurements](../../gpu/results/reduction.csv)
+has to wait for the GPU and read any values it needs. [Reduction measurements](../gpu/results/reduction.csv)
 
 Does the faster calculation give the same answer? Compare the two aggregations on
 **identical payoffs**. The 64-bit CPU mean was 3,134.174329; the 32-bit GPU tree returned
@@ -55,7 +55,7 @@ For 100,003 paths and 76 dates, the Asian call with Carlo's martingale-corrected
 quadratic-exponential (QE) scheme took **2.294 ms** on Metal and **32.032 ms** on Rayon.
 At 1,003 paths, Rayon won, **0.390 ms** to **0.890 ms**. The CPU uses 64-bit arithmetic and
 ChaCha8 draws; Metal uses 32-bit arithmetic and Philox. Replaying the same GPU draws on
-the CPU gave a mean payoff difference of −0.0061 across 2,048 checked paths. [Heston measurements](../../gpu/results/paths.csv)
+the CPU gave a mean payoff difference of −0.0061 across 2,048 checked paths. [Heston measurements](../gpu/results/paths.csv)
 
 ## 4. What can a book of options share?
 
@@ -74,7 +74,7 @@ Gamma measures curvature and is especially sensitive to rounding. With a tiny fo
 bump (0.001%), subtracting three rounded prices even gave a negative gamma for a vanilla
 put. Computing that second difference on each path before averaging recovered the sign.
 The 64-bit replay still had high sampling uncertainty because few paths finished close
-enough to the strike to contribute. [Batched Greeks measurements](../../gpu/results/greeks.csv)
+enough to the strike to contribute. [Batched Greeks measurements](../gpu/results/greeks.csv)
 
 ## 5. Can a risk number look right while a scenario is wrong?
 
@@ -92,4 +92,4 @@ the option paid anything at all.
 The hybrid implementation flagged those close calls and replayed 64 of 10,007 nested
 valuations on the CPU in 64-bit arithmetic. The largest scenario error fell to **0.0344**,
 and the complete risk call took **10.04 ms**, including replay. Comparing the final VaR
-alone would have hidden the error. [Nested risk measurements](../../gpu/results/risk.csv)
+alone would have hidden the error. [Nested risk measurements](../gpu/results/risk.csv)

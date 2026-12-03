@@ -194,7 +194,7 @@ Moving both stages onto Metal brought the full call to 0.269 ms. The GPU experim
 inputs and a later Rust toolchain than steps 1–8.
 
 **Lesson:** time the whole price. For a book of options, also check whether both implementations
-share work across strikes. [GPU journey](gpu/README.md) · [Machine and commands](gpu/reproducing.md)
+share work across strikes. [GPU journey](gpu-computing.md) · [Machine and commands](gpu-benchmarks.md)
 
 ## Reproducing these numbers
 
