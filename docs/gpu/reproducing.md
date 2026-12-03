@@ -1,53 +1,125 @@
-# Reproduce the experiments
+# Reproduce the GPU measurements
 
-The reported builds used stable Rust 1.100.0. Use the root workspace for the existing CPU suite and the nested workspace for GPU experiments. Building the GPU workspace for the first time fetches Cargo dependencies. Runtime MSL compilation worked with the command-line tools selected on this Mac.
+The [GPU journey](README.md) explains what each experiment teaches. Start with
+`just gpu-info` on a Metal-equipped Mac. The GPU crates have their own Cargo workspace
+under `gpu/`. Building it the first time fetches dependencies. The regular CPU workflow
+uses `just ci`; run `just gpu-check` and `just gpu-test` for the GPU workspace and its
+physical-device tests.
+
+## Benchmark environment
+
+| | Recorded configuration |
+|---|---|
+| Hardware | Apple M3 Max, 10 performance and 4 efficiency CPU cores, 30 GPU cores, 36 GB unified memory |
+| OS and build | macOS 26.6.2 arm64, stable Rust 1.100.0, LLVM 23.1.5, release LTO, one codegen unit |
+| Runtime | AC power, power mode 0, default Rayon thread count, no custom Rust compiler flags |
+| GPU software | objc2-metal 0.3.2, wgpu 30.0.2, CubeCL 0.11.4. Native Metal fast math disabled; wgpu and CubeCL used backend compiler defaults |
+| Device inspection | The inspected pipeline reported 32 lanes per SIMD group, up to 1,024 threads per group, 32 KiB of group memory and a recommended working set of 30,150,672,384 bytes |
+
+Benchmarks ran serially. Timing repetitions reuse a seed, so they measure latency
+variation on a fixed workload. A **warm median** is the middle measured time after a
+warm-up, with pipelines and buffers ready. Full pricing time includes draws, submission,
+synchronization, output access and aggregation as applicable. A GPU timestamp covers
+only the device interval. Component medians need not sum to the median total.
+
+Thermal state and concurrent system load were unquantified. Only Xcode Command Line Tools
+were available. Metal exposed timestamp sampling at stage boundaries; lane utilization,
+register pressure and occupancy were unmeasured. To inspect first-call costs or latency
+tails, run the shared-draw benchmark with 101 repetitions. Driver caches may persist across
+processes.
+
+## Reproduce the README table
+
+Price a European call with 1,000,000 paths, forward 67,931.42, strike 72,000, expiry
+0.21 years, annual volatility 0.3833 and zero rate. Each GPU group contains 128 threads.
+The seed is 42. CPU arithmetic is FP64 (64-bit floating point). The Apple GPU kernels use
+FP32 (32-bit), which can change arithmetic results even on identical draws.
 
 ```sh
-just ci
-just gpu-info
-just gpu-check
-just gpu-test
-just gpu-fundamentals 1000003 128 11
-just gpu-private
-just gpu-bench metal 1000000 128 11 42 call
-just gpu-bench wgpu 1000000 128 11 42 call
+just gpu-bench metal  1000000 128 11 42 call
+just gpu-bench wgpu   1000000 128 11 42 call
 just gpu-bench cubecl 1000000 128 11 42 call
-just gpu-cpu-control sequential 1000000 128 11 42 call
-just gpu-cpu-control parallel 1000000 128 11 42 call
-just gpu-validate
+just gpu-reduce all   1000000 128 101 42 call
 ```
 
-The optional GBM arguments, in order, are path count, threadgroup width, timed repetitions, seed, call/put, strike, expiry, annual volatility and forward. One step, CPU ChaCha8 sampling and host FP64 reduction define this experiment. Device tests are marked ignored for ordinary Cargo test runs. The explicit `gpu-test` recipe opts into them. Native MSL and the selected CubeCL compiler require macOS. The WGSL binary also builds its native Vulkan and DX12 paths where available; this investigation exercised Metal.
+The first command supplies the sequential CPU, Rayon and shared-draw Metal rows.
+The next two use the same Rust harness and logical draws. Each warms up once and times
+11 calls. CPU normals are rounded once for GPU input. The first three commands use
+ChaCha8; the reduction command uses GPU Philox draws. Read its `cpu` and `tree` rows
+for the last two README times. Both price identical GPU paths with a warm-up and 101
+timed calls. The tree's p95 and p99 were 0.349 and 0.593 ms. These are separate benchmark
+runs on the same host. The 6× comparison includes changes in RNG and precision.
+[Metal](metal.csv) · [wgpu](wgpu.csv) · [CubeCL](cubecl.csv) · [Reduction](reduction.csv)
 
-## Native Metal workloads after terminal GBM
+For an arithmetic control, run `just gpu-cpu-control parallel 1000000 128 11 42 call`.
+It computes payoffs on the CPU in FP32 with the same input and host FP64 reduction as
+the shared-draw GPU experiment. Run `just gpu-validate` to check shared-sample pricing
+against the CPU reference and analytical Black-76 prices across seeds and contracts.
+[Validation results](validation.csv)
 
-| Run one case | What the command compares |
-|---|---|
-| `just gpu-rng 1000000 128 11 42 call` | CPU and GPU Philox generation and fused GBM with CPU FP64 aggregation |
-| `just gpu-reduce all 1000000 128 21 42 call` | GPU-generated payoffs with different CPU and GPU reduction methods |
-| `just gpu-paths qe asian 100003 76 5` | Heston Asian pricing across 76 monitoring dates, with shared-shock CPU replay |
-| `just gpu-greeks 100003 8 11 42` | Prices and Greeks for eight European contracts, including batched Rayon and two Metal layouts |
-| `just gpu-risk 2000 500 1 5` | Five-position book, 2,000 scenarios and 500 shared inner paths, including CPU, Metal and selective FP64 barrier replay |
+## Run another experiment
 
-Heston and Greeks take different positional arguments from the terminal GBM recipes. The [Heston guide](path-dependent.md) lists the optional contract and variance parameters. The [Greeks guide](batched-greeks.md) defines the fixture, bump units and per-instrument CSV columns. The [risk guide](nested-risk.md) covers the portfolio fixture, row batches and tail metrics.
+| Question | Example command | Recorded results |
+|---|---|---|
+| What do dispatch, arithmetic and memory access cost? | `just gpu-fundamentals 1000003 128 11`; `just gpu-private` measures staging through private storage | [Fundamentals](fundamentals.csv) |
+| What changes when the GPU generates the draws? | `just gpu-rng 1000000 128 11 42 call` | [Philox](philox.csv) · [shared-draw control](philox-shared-control.csv) |
+| How does reduction order affect accuracy and repeatability? | `just gpu-reduce all 1000000 128 21 42 call` | [Reductions](reduction.csv) · [CPU control](reduction-cpu-control.csv) |
+| How do Heston paths perform with discrete monitoring? | `just gpu-paths qe asian 100003 76 5` | [Paths](paths.csv) |
+| Can strikes share terminals when computing Greeks? | `just gpu-greeks 100003 8 11 42` | [Greeks](greeks.csv) |
+| Does near-barrier replay improve nested risk accuracy? | `just gpu-risk 10000 1000 1 5 1 10001` | [Risk](risk.csv) |
 
-## Save a benchmark sweep
-
-Run one sweep at a time and redirect stdout to a fresh CSV. Metadata goes to stderr. A CSV row records the median of each phase independently, so the component medians need not sum to the median total. The terminal GBM and reduction harnesses report nearest-rank p95 and p99 for at least 100 timed repetitions. Heston, batched Greeks and nested risk report medians.
+For a complete serial sweep, choose `metal`, `wgpu`, `cubecl`, `reduce`, `paths`, `greeks`
+or `risk`. CSV goes to stdout and build and device details go to stderr.
 
 ```sh
 mkdir -p out
-just gpu-sweep metal > out/metal.csv
-just gpu-sweep wgpu > out/wgpu.csv
-just gpu-sweep cubecl > out/cubecl.csv
-just gpu-sweep reduce > out/reduction.csv
-just gpu-sweep paths > out/paths.csv
-just gpu-sweep greeks > out/greeks.csv
 just gpu-sweep risk > out/risk.csv
-just gpu-bench metal 1000000 128 101
-CARLO_STAGE_TIMES=1 just gpu-bench metal 1000000 128 2
 ```
 
-Change the backend in the last two commands to repeat the percentile or host-stage measurements. Tracing includes additional timing and logging overhead. Device initialization and resource setup are outside warm latency. The first dispatch can include driver scheduling and lazy compilation. Driver caches may persist across process launches. These measurements do not establish an uncached compiler startup time.
+<details>
+<summary>Argument order and benchmark fixtures</summary>
 
-The shared-sample terminal GBM benchmarks use 67,931.42 forward, 72,000 strike, 0.21 years and 0.3833 annualized volatility unless a command overrides them. Rebuild the comparison plot from the checked-in measurements with `uv run python gpu/plot.py`.
+- **Terminal GBM.** After the backend or reduction method, supply paths, width,
+  repetitions, seed, call/put, strike, expiry, volatility and forward. Reduction methods
+  are `cpu`, `local`, `tree`, `simd` and `atomic`. The latter uses concurrent additions
+  whose order can change across runs.
+- **Heston.** Choose `euler` or `qe`, then `call`, `put`, `asian`, `barrier` or
+  `barrier-early`. Optional arguments are paths, steps, repetitions, seed, width,
+  paths per thread, forward, strike, expiry, barrier, initial variance, reversion speed,
+  long-run variance, volatility of variance and correlation. Asian monitoring averages
+  post-step forwards; the barrier includes the starting forward and knocks out at equality.
+- **Greeks.** Supply paths, contracts, repetitions, seed, relative forward bump, absolute
+  volatility bump and width. Each expiry has four strikes; maturities advance by 0.21
+  years. The default bumps are 0.01 and 0.01. Vega is per one volatility point. Each CSV
+  row gives one instrument's numerical results alongside the time for the **entire book**.
+- **Risk.** Supply outer scenarios, inner paths, five-position book blocks, repetitions,
+  seed, batch rows, width and confidence. The sample book contains four vanilla positions
+  and a daily monitored knock-out. Each block shares one pool of inner draws across today's
+  seven quadrature valuations and tomorrow's scenarios. The CPU selects
+  `max(1, ceil((1 − confidence) × scenarios))` losses in FP64. For 10,000 scenarios
+  and 0.99 confidence, binary floating-point rounding gives 101 tail members.
+
+</details>
+
+<details>
+<summary>Engineering notes and deeper investigations</summary>
+
+- **Random streams.** Philox4x32-10 keys each draw by seed and counter
+  `[path_id, 0, time_step, dimension]`. A change in group width preserves the draws.
+  Mapping to open-interval uniforms avoids log(0) in the Box–Muller normal transform.
+  Its finite FP32 resolution bounds the radius at about 5.77, a limitation for extreme tails.
+- **Precision.** The reduction tree merges counts, means and squared deviations in pairs.
+  Subtracting a common offset helps preserve small variance for deep in-the-money options.
+  Same-shock replay isolates rounding differences; independent seeds are needed to study
+  Monte Carlo convergence.
+- **Backends.** Metal compiles shader source at runtime. wgpu translates WGSL to Metal
+  through Naga. CubeCL specializes Rust kernels and feeds generated Metal code through
+  wgpu. Use `CARLO_SHADER_LOG=1` with the wgpu benchmark or `CUBECL_DEBUG_LOG=stderr`
+  with CubeCL to inspect generated code. The Heston, Greeks and risk experiments ran on
+  native Metal. The experimental metal-oxide path required a pinned nightly compiler and
+  the Xcode Metal Toolchain at assessment time.
+- **Historical record.** The original phase reports retain exact buffer layouts, acceptance
+  tolerances, counter tests, profiling limits and optimization comparisons.
+  [Phase reports at the published revision](https://github.com/fran0x/carlo/tree/b652e37/docs/gpu)
+
+</details>

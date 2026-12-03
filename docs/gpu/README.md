@@ -1,52 +1,95 @@
-# GPU computing with Carlo
+# When does a GPU help Monte Carlo pricing?
 
-## Experiments on the M3 Max
+A GPU can price many independent futures at once. Carlo's first GPU pricer did exactly
+that and still lost to parallel Rust. Following one option through the calculation explains
+why. For the machine, workload and benchmarks behind these results, see the
+[reproduction guide](reproducing.md).
 
-| Phase | Experiment | Run |
-|---|---|---|
-| 0–1 | [Device limits, memory and dispatch](fundamentals.md) | `just gpu-info` · `just gpu-fundamentals` |
-| 2–3 | [Shared CPU draws, GPU payoffs and CPU reduction on Metal, wgpu and CubeCL](benchmarks.md) | `just gpu-bench metal` |
-| 4 | [GPU Philox draws and payoffs with CPU reduction](random-number-generation.md) | `just gpu-rng-price` |
-| 5 | [GPU Philox draws, payoffs and hierarchical reduction](parallel-reduction.md) | `just gpu-reduce tree` |
-| 6 | [Heston stepping and discrete payoff monitoring on Metal](path-dependent.md) | `just gpu-paths qe asian` |
-| 7 | [Batched European Greeks on CPU and Metal](batched-greeks.md) | `just gpu-greeks` |
-| 8 | [Nested portfolio revaluation and FP64 VaR / expected shortfall](nested-risk.md) | `just gpu-risk` |
+## 1. Where did the time go?
 
-The [reproduction guide](reproducing.md) lists prerequisites, argument order and CSV sweeps.
+A **path** is one possible future under a pricing model. For a European call under geometric
+Brownian motion (GBM), one normal draw gives the expiry price. The payoff is the amount
+by which that price exceeds the strike, or zero. The average payoff is the estimated option
+price under Carlo's zero-rate convention.
 
-## Starting point
+In our first experiment, the CPU generated a million draws, the GPU calculated each payoff,
+and the CPU took their average and estimated the uncertainty. The Metal command took
+**0.097 ms**. Generating the draws took **6.20 ms** and computing the statistics took
+**4.04 ms**. The full call took **11.17 ms**. Rayon could do the whole job in **1.60 ms**.
 
-At revision `4c2e16e`, the CPU pricer uses an annualized volatility, expiry in years and a forward with zero interest. A European path needs one normal draw. Carlo partitions paths across 256 ChaCha8 streams and merges Welford moments in stream order. Rayon changes who evaluates a stream while preserving the ordered merge. Black-76 supplies an analytical check and the FP64 engine supplies a same-seed simulation reference.
+Metal, wgpu and CubeCL ran this same calculation on the same Apple GPU. Native Metal uses
+Apple's shader language; wgpu takes a portable WGSL shader; CubeCL compiles a kernel
+written in Rust. All three produced the same price to five decimal places. Their full
+latencies differed, so a comparison of shader times alone would miss part of the cost.
+[Shared-draw benchmark table](../../README.md#cpu-vs-gpu-on-the-m3-max)
 
-Heston adds full-truncation Euler and Andersen QE. Asian and barrier payoffs depend on monitoring dates. Greeks share draws across bumps. Portfolio risk reuses inner paths across scenario and current valuations. These contracts matter when extending GPU execution beyond European options. Python exposes pricing through PyO3 and the live client consumes the same CPU crate.
+![Warm pricing latency by path count for three shared-draw GPU implementations and both CPU controls](latency.svg)
 
-The sibling Cargo workspace under `gpu/` keeps GPU builds, toolchain constraints and dependency resolution isolated from Python, live pricing and CPU CI.
+## 2. What changes if the GPU does more of the work?
 
-## CPU baseline, 3 December 2026
+A **kernel** is the function the GPU runs in parallel. Each thread can generate its own
+random draw with Philox, using the seed and the path number. A path gets the same draw
+regardless of which threadgroup runs it. This brought full pricing time to **4.750 ms**.
 
-Apple M3 Max, 10 performance and 4 efficiency cores, 30 GPU cores, 36 GB unified memory, macOS 26.6.2 arm64. Rust 1.100.0, LLVM 23.1.5, release LTO, one codegen unit, RUSTFLAGS and RAYON_NUM_THREADS unset. Power mode 0, AC reported. Thermal warnings and background load were not quantified.
+The remaining cost was reading a million payoffs to calculate their statistics. A
+**reduction** combines many values into a small summary. Threads in each group combine
+their counts, means and squared deviations; subsequent groups merge those summaries.
+Only 12 bytes reach the CPU. The full price then took **0.269 ms**. Apple Silicon's
+**unified memory** lets both processors access the same physical memory. The CPU still
+has to wait for the GPU and read any values it needs. [Reduction measurements](reduction.csv)
 
-`just test` passed 28 pricing, 5 live and 9 Python tests. Run the existing benchmark with:
+Does the faster calculation give the same answer? Compare the two aggregations on
+**identical payoffs**. The 64-bit CPU mean was 3,134.174329; the 32-bit GPU tree returned
+3,134.174316. Their difference was about 0.000012, while the Monte Carlo **standard error**
+(the estimated sampling uncertainty of the mean) was 6.405. A new random seed changes
+the simulated paths and would mix those two sources of error.
 
-```sh
-just bench-rs --bench pricing -- gbm_european --sample-size 20 --warm-up-time 1 --measurement-time 2
-```
+## 3. What if the price depends on the whole path?
 
-For one million paths, Criterion's estimated time and confidence interval were 15.239 ms [15.193, 15.313] sequential and 1.8038 ms [1.7363, 1.8936] parallel. The alternate sequential SmallRng loop took 7.7272 ms [7.6209, 7.8316]. It also uses a simpler accumulation, so this comparison includes more than generator cost.
+An Asian call depends on the average price at its monitoring dates. A knock-out call pays
+zero if a monitored price reaches its barrier. With Heston stochastic volatility, each
+date depends on the previous price and variance. A GPU thread steps through one path in
+order. It can keep a running sum or a barrier flag without storing the whole path.
 
-## Device and technology choices
+For 100,003 paths and 76 dates, the Asian call with Carlo's martingale-corrected
+quadratic-exponential (QE) scheme took **2.294 ms** on Metal and **32.032 ms** on Rayon.
+At 1,003 paths, Rayon won, **0.390 ms** to **0.890 ms**. The CPU uses 64-bit arithmetic and
+ChaCha8 draws; Metal uses 32-bit arithmetic and Philox. Replaying the same GPU draws on
+the CPU gave a mean payoff difference of −0.0061 across 2,048 checked paths. [Heston measurements](paths.csv)
 
-`just gpu-info` queries a compiled compute pipeline. The observed execution width was 32, with 1,024 maximum threads per group, 32,768 bytes of threadgroup memory and a recommended working set of 30,150,672,384 bytes. Individual kernels may have different limits.
+## 4. What can a book of options share?
 
-- Native MSL uses objc2-metal 0.3.2 and runtime source compilation. This host has Command Line Tools, without the Xcode Metal debugger, offline Metal compiler or xctrace. Command-buffer timestamps remain available independently. [Bindings](https://docs.rs/objc2-metal/0.3.2)
-- wgpu 30.0.2 supports WGSL, native Metal and Vulkan. Adapter identity and timestamp support must be checked at runtime. [wgpu](https://docs.rs/wgpu/30.0.2)
-- CubeCL 0.11.4 lists Metal through wgpu-msl and a separate metal-native feature. The upstream installation guide recommends wgpu-msl on macOS. [CubeCL installation](https://burn.dev/books/cubecl/getting-started/installation.html)
-- metal-oxide is early alpha. Kernel builds require a pinned nightly MIR compiler and the Xcode Metal Toolchain. Keep this as a future compiler experiment. [Upstream](https://github.com/rust-dd/metal-oxide)
+Four options with different strikes but the same expiry can share one simulated terminal
+price. **Greeks** measure how an option's value changes when an input moves. Carlo bumps
+the forward or volatility, prices again, and reuses the same random draws so that sampling
+noise does not swamp the difference.
 
-## Terminal GBM
+For eight contracts at two expiries and 100,003 paths per contract, five separate Rayon
+pricing calls per contract took **7.835 ms**. Sharing draws and terminal prices brought
+batched Rayon to **0.813 ms**. Metal shared each terminal across four strikes, combined
+payoffs in groups, and let the CPU finish the sums in 64-bit arithmetic: **0.420 ms** for
+the book. At 10,003 paths, batched Rayon finished first.
 
-Run `just gpu-bench metal 1000000 128 11 42 call`. All backends use the same Rust harness. The CPU engine emits its FP64 normals in stream order. The harness rounds them once to FP32. Each lane computes one terminal forward and one intrinsic payoff. CPU Welford aggregation uses FP64. The paired CPU comparator includes RNG, pricing and aggregation in one call.
+Gamma measures curvature and is especially sensitive to rounding. With a tiny forward
+bump (0.001%), subtracting three rounded prices even gave a negative gamma for a vanilla
+put. Computing that second difference on each path before averaging recovered the sign.
+The 64-bit replay still had high sampling uncertainty because few paths finished close
+enough to the strike to contribute. [Batched Greeks measurements](greeks.csv)
 
-The [native sweep](metal.csv) crossed the sequential CPU between 100,000 and one million paths. At one million the median was 11.166 ms versus 14.718 ms sequential and 1.602 ms Rayon. RNG took 6.200 ms, FP64 reduction 4.037 ms and the GPU command 0.097 ms. The GPU pipeline lost to Rayon at every measured size through ten million. Input/output vectors and device buffers are reused; the warm total includes RNG, conversion, upload, dispatch, synchronization, readback and reduction. The first total includes the first dispatch after device creation, pipeline compilation and allocation. These three setup stages are printed separately. CPU reference execution and per-path validation are excluded from GPU times.
+## 5. Can a risk number look right while a scenario is wrong?
 
-The million-path call was 3128.9550, compared with Black-76 at 3127.4907 and a Monte Carlo SE of 6.3843. Its same-seed FP64 price difference was +0.000574. The put at seed 43 differed by -0.000977. Every path is checked against FP64 within two parts per million of the larger of terminal forward and strike. The CSV also records the largest absolute differences against CPU FP32 and FP64. These controls distinguish arithmetic error from sampling error, including for a zero payoff. Repetitions at the same seed test repeatability, not sampling coverage.
+**Nested Monte Carlo** simulates tomorrow's market, then uses a second set of paths to
+revalue a knock-out option in each market scenario. Carlo orders the resulting portfolio
+losses. **Value at Risk (VaR)** is the loss at the chosen cutoff; **expected shortfall**
+is the mean of the selected tail losses.
+
+For 10,000 scenarios and 1,000 inner paths, Rayon took **30.85 ms**. With nested payoffs
+on Metal and portfolio assembly and tail selection on the CPU, all methods picked the
+same 101 worst scenarios. Yet one 32-bit knock-out valuation changed an individual
+scenario's portfolio loss by about **260**: rounding near the barrier could change whether
+the option paid anything at all.
+
+The hybrid implementation flagged those close calls and replayed 64 of 10,007 nested
+valuations on the CPU in 64-bit arithmetic. The largest scenario error fell to **0.0344**,
+and the complete risk call took **10.04 ms**, including replay. Comparing the final VaR
+alone would have hidden the error. [Nested risk measurements](risk.csv)

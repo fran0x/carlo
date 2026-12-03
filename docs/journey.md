@@ -188,13 +188,13 @@ At 100,000 paths per repricing, the median latency was about 5 ms.
 
 *When does moving pricing work onto the GPU pay off?*
 
-For one million European paths on the M3 Max, moving payoff evaluation onto Metal took 11.17 ms end to end while Rayon took 1.60 ms. The CPU still generated every random draw and aggregated every payoff. Moving both stages onto Metal reduced warm pricing time to 0.269 ms. [GPU reduction experiment](gpu/parallel-reduction.md)
+A million-path European call took 1.60 ms on the parallel CPU. Sending the payoff calculation
+to the GPU took 11.17 ms because the CPU still generated the draws and averaged the payoffs.
+Moving both stages onto Metal brought the full call to 0.269 ms. The GPU experiments use fixed
+inputs and a later Rust toolchain than steps 1–8.
 
-Batching also helps the CPU. For eight European contracts with 100,003 paths each, five separate Rayon valuations per contract took 7.835 ms. Sharing simulated terminals across strikes brought batched Rayon to 0.813 ms and Metal to 0.420 ms. At 10,003 paths, batched Rayon was faster. Run `just gpu-greeks 100003 8 11 42` on a Metal-equipped Mac to compare all three with the same book. [Greeks and numerical accuracy](gpu/batched-greeks.md)
-
-On the sample risk book, 10,000 outer scenarios and 1,000 inner paths took 30.85 ms on Rayon and 10.04 ms with Metal nested pricing plus selective CPU FP64 replay near barriers. One scenario differed by about 260 before replay even though the same scenarios fell in the worst 1%. [Nested risk measurements](gpu/nested-risk.md)
-
-The [GPU chapter](gpu/README.md) covers device fundamentals through portfolio risk. Its measurements use a later Rust toolchain than steps 1–8. [Reproduction guide](gpu/reproducing.md)
+**Lesson:** time the whole price. For a book of options, also check whether both implementations
+share work across strikes. [GPU journey](gpu/README.md) · [Machine and commands](gpu/reproducing.md)
 
 ## Reproducing these numbers
 

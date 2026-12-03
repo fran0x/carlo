@@ -219,9 +219,9 @@ latency.
 
 ## Reading a CPU/GPU comparison
 
-For each row, identify where random draws, payoff evaluation and aggregation run. Two rows can price the same option with the same path count while assigning very different amounts of work to the GPU. Compare warm wall time for a complete price or book. Device time measures only the GPU interval, and repeated warm calls reuse resources. For a one-off call, check setup and first-dispatch timing as well. [Backend timing boundaries](gpu/benchmarks.md)
+For each row, identify where random draws, payoff evaluation and aggregation run. Two rows can price the same option with the same path count while assigning very different amounts of work to the GPU. Compare warm wall time for a complete price or book. Device time measures only the GPU interval, and repeated warm calls reuse resources. For a one-off call, check setup and first-dispatch timing as well. [Backend timing boundaries](gpu/reproducing.md#benchmark-environment)
 
-For a batch, also check whether the CPU baseline reuses simulated terminals across strikes. The [Greeks comparison](gpu/batched-greeks.md) includes both independent CPU pricing calls and batched Rayon. Its timing columns apply to the entire book and repeat on each instrument's CSV row. Sum those columns across instruments and you would count the same work multiple times.
+For a batch, also check whether the CPU baseline reuses simulated terminals across strikes. The [Greeks comparison](gpu/README.md#4-what-can-a-book-of-options-share) includes both independent CPU pricing calls and batched Rayon. Its timing columns apply to the entire book and repeat on each instrument's CSV row. Sum those columns across instruments and you would count the same work multiple times.
 
 For accuracy, a paired difference measures how much two implementations disagree on the same random draws. Monte Carlo standard error measures uncertainty from sampling. For gamma, the shared-shock FP64 replay lets you see rounding error grow as the bump shrinks, even when both implementations use the same seed.
 

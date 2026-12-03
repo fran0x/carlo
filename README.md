@@ -14,20 +14,6 @@ It does not place trades.
 - Only `fetch` and `live` contact Deribit, using its public, read-only market-data APIs.
 - Benchmarks and market comparisons state the snapshot and machine they came from.
 
-## CPU vs GPU on the M3 Max
-
-For one million European option paths, Rayon on the CPU beat Metal when the GPU only computed payoffs. Metal became **6× faster than Rayon** once it also generated random draws and aggregated the payoffs. These are warm median times for a complete price on a 30-core Apple M3 Max, including synchronization.
-
-| Execution strategy for the same European call | Random draws | Payoffs | Aggregation | Time |
-|---|---|---|---|---:|
-| Parallel Rust (Rayon) | CPU, ChaCha | CPU, FP64 | CPU, FP64 | 1.62 ms |
-| Metal with CPU draws and aggregation | CPU, ChaCha | GPU, FP32 | CPU, FP64 | 11.17 ms |
-| Metal with GPU draws and aggregation | GPU, Philox | GPU, FP32 | GPU reduction tree, CPU reads the summary | 0.269 ms |
-
-The CPU FP64 pricer supplies the numerical reference. Replaying shared draws separates rounding error from Monte Carlo sampling noise. The shared-draw experiment also runs through wgpu (WGSL) and CubeCL (Rust kernels). [Backend comparison](docs/gpu/benchmarks.md) · [GPU reduction and accuracy](docs/gpu/parallel-reduction.md)
-
-Batch size matters too. For prices and Greeks on eight options, batched Rayon won at 10,003 paths per option (0.197 ms vs 0.238 ms on Metal). At 100,003 paths, Metal won (0.420 ms vs 0.813 ms on Rayon). Reproduce that comparison on a Metal-equipped Mac with `just gpu-greeks 100003 8 11 42`. [Batched Greeks](docs/gpu/batched-greeks.md) · [Heston and path-dependent options](docs/gpu/path-dependent.md) · [Nested portfolio risk](docs/gpu/nested-risk.md)
-
 ## Repo in one minute
 
 The offline research path and the live feed both end at the same Rust pricing core:
@@ -86,6 +72,31 @@ Run `just` to list every command.
 | [7](docs/journey.md#7-python-and-rust-together) | Can Python keep the convenience and use Rust's speed? | `just bench-py` |
 | [8](docs/journey.md#8-live-data) | How fast can live updates be repriced? | `just live --instrument BTC-29JAN27-72000-C` |
 | [9](docs/journey.md#9-gpu-computing) | When does a GPU beat batched Rayon pricing? | `just gpu-greeks 100003 8 11 42` |
+
+## CPU vs GPU on the M3 Max
+
+How long does it take to price **one European call with one million simulated paths**?
+Each path needs a random draw and a payoff. Averaging the payoffs gives the price.
+Moving just the payoff calculation to Metal took 11.17 ms. Moving all three stages to
+Metal took **0.269 ms**, about **6× faster** than Rayon, Rust's parallel CPU implementation.
+
+**Benchmark machine:** Apple M3 Max, 14 CPU cores (10 performance + 4 efficiency), 30 GPU
+cores, 36 GB unified memory, macOS 26.6.2 arm64. Rust 1.100.0, optimized release build, AC power.
+
+| Implementation | Random draws | Payoffs | Mean and variance | Warm median |
+|---|---|---|---|---:|
+| Sequential Rust | CPU, ChaCha8 | CPU | CPU | 14.72 ms |
+| Parallel Rust (Rayon) | CPU, ChaCha8 | CPU | CPU | 1.60 ms |
+| Native Metal, shared draws | CPU, ChaCha8 | GPU | CPU | 11.17 ms |
+| wgpu, shared draws | CPU, ChaCha8 | GPU | CPU | 11.75 ms |
+| CubeCL, shared draws | CPU, ChaCha8 | GPU | CPU | 13.83 ms |
+| Native Metal, GPU draws | GPU, Philox | GPU | CPU | 4.750 ms |
+| Native Metal, GPU draws and reduction | GPU, Philox | GPU | GPU | **0.269 ms** |
+
+Each time covers a complete price after warm-up, including any wait for the GPU. The CPU
+reference uses 64-bit arithmetic; the GPU uses 32-bit arithmetic. The first five rows use
+the same random draws; the last two share a different generator. Small jobs can still favor
+the CPU. [GPU lessons and measurements](docs/gpu/README.md) · [Reproduce the table](docs/gpu/reproducing.md#reproduce-the-readme-table)
 
 ## Limits
 
