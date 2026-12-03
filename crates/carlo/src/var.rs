@@ -155,7 +155,11 @@ const HERMITE: [(f64, f64); 7] = [
 
 /// Value of the book today at forward `f`. Knock-outs are valued as the expectation of
 /// tomorrow's value over the first day's move (see the module docs).
-fn value_today(book: &[Position], f: f64, nested: &NestedPaths) -> Result<f64, McError> {
+fn value_today(
+    book: &[Position],
+    f: f64,
+    mut knock_out: impl FnMut(f64, f64, f64, f64, usize) -> f64,
+) -> Result<f64, McError> {
     book.iter().try_fold(0.0, |acc, p| {
         let value = match p.instrument {
             Instrument::Vanilla(v) => black76::price(f, &v, p.iv)?,
@@ -166,7 +170,7 @@ fn value_today(book: &[Position], f: f64, nested: &NestedPaths) -> Result<f64, M
                     .iter()
                     .map(|&(x, w)| {
                         let tomorrow = f * (drift + vol * x).exp();
-                        w * nested.knock_out(tomorrow, k, barrier, p.iv, steps)
+                        w * knock_out(tomorrow, k, barrier, p.iv, steps)
                     })
                     .sum()
             }
@@ -181,7 +185,7 @@ fn value_tomorrow(
     book: &[Position],
     f: f64,
     vol_scale: f64,
-    nested: &NestedPaths,
+    mut knock_out: impl FnMut(f64, f64, f64, f64, usize) -> f64,
 ) -> Result<f64, McError> {
     book.iter().try_fold(0.0, |acc, p| {
         let iv = p.iv * vol_scale;
@@ -190,9 +194,7 @@ fn value_tomorrow(
                 let v = Vanilla { t: v.t - DAY, ..v };
                 black76::price(f, &v, iv)?
             }
-            Instrument::UpAndOutCall { k, barrier, t } => {
-                nested.knock_out(f, k, barrier, iv, days(t) - 1)
-            }
+            Instrument::UpAndOutCall { k, barrier, t } => knock_out(f, k, barrier, iv, days(t) - 1),
         };
         Ok(acc + p.qty * value)
     })
@@ -205,6 +207,31 @@ pub fn one_day(
     shocks: &Shocks,
     cfg: &VarConfig,
 ) -> Result<VarReport, McError> {
+    let nested = prepare_nested(book, f, shocks, cfg)?;
+    let ko = |f, k, b, s, t| nested.knock_out(f, k, b, s, t);
+    let base = value_today(book, f, ko)?;
+    let moves = scenario_moves(f, *shocks, cfg.seed);
+    let scenario = |i| -> Result<f64, McError> {
+        let (f1, scale) = moves(i);
+        Ok(value_tomorrow(book, f1, scale, ko)? - base)
+    };
+    let mut pnl: Vec<f64> = match cfg.exec {
+        Exec::Sequential => (0..cfg.scenarios).map(scenario).collect::<Result<_, _>>()?,
+        Exec::Parallel => (0..cfg.scenarios)
+            .into_par_iter()
+            .map(scenario)
+            .collect::<Result<_, _>>()?,
+    };
+
+    Ok(tail_report(base, &mut pnl, cfg.confidence))
+}
+
+fn prepare_nested(
+    book: &[Position],
+    f: f64,
+    shocks: &Shocks,
+    cfg: &VarConfig,
+) -> Result<NestedPaths, McError> {
     positive("forward", f)?;
     check(
         "confidence",
@@ -238,45 +265,162 @@ pub fn one_day(
         cfg.nested_paths as f64,
         cfg.nested_paths > 0,
     )?;
-    let longest = book
-        .iter()
+    Ok(NestedPaths::new(
+        cfg.nested_paths,
+        longest_nested(book),
+        cfg.seed ^ 0x9E37_79B9_7F4A_7C15,
+    ))
+}
+
+fn longest_nested(book: &[Position]) -> usize {
+    book.iter()
         .filter_map(|p| match p.instrument {
             Instrument::UpAndOutCall { t, .. } => Some(days(t) - 1),
             Instrument::Vanilla(_) => None,
         })
         .max()
-        .unwrap_or(0);
-    let nested = NestedPaths::new(cfg.nested_paths, longest, cfg.seed ^ 0x9E37_79B9_7F4A_7C15);
-    let base = value_today(book, f, &nested)?;
+        .unwrap_or(0)
+}
 
+fn scenario_moves(f: f64, shocks: Shocks, seed: u64) -> impl Fn(u64) -> (f64, f64) {
     let sd_f = shocks.spot_vol * DAY.sqrt();
     let sd_v = shocks.vol_of_vol * DAY.sqrt();
     let rho_c = (1.0 - shocks.rho * shocks.rho).sqrt();
-    let scenario = |i: u64| -> Result<f64, McError> {
-        let mut rng = chunk_rng(cfg.seed, i);
+    move |i| {
+        let mut rng = chunk_rng(seed, i);
         let z1: f64 = rng.sample(StandardNormal);
         let w: f64 = rng.sample(StandardNormal);
         let z2 = shocks.rho * z1 + rho_c * w;
         let f1 = f * (-0.5 * sd_f * sd_f + sd_f * z1).exp();
         let vol_scale = (-0.5 * sd_v * sd_v + sd_v * z2).exp();
-        Ok(value_tomorrow(book, f1, vol_scale, &nested)? - base)
-    };
-    let mut pnl: Vec<f64> = match cfg.exec {
-        Exec::Sequential => (0..cfg.scenarios).map(scenario).collect::<Result<_, _>>()?,
-        Exec::Parallel => (0..cfg.scenarios)
-            .into_par_iter()
-            .map(scenario)
-            .collect::<Result<_, _>>()?,
-    };
+        (f1, vol_scale)
+    }
+}
 
+fn tail_count(confidence: f64, n: usize) -> usize {
+    (((1. - confidence) * n as f64).ceil() as usize).max(1)
+}
+
+fn tail_report(base: f64, pnl: &mut [f64], confidence: f64) -> VarReport {
     pnl.sort_by(f64::total_cmp);
-    let tail = (((1.0 - cfg.confidence) * pnl.len() as f64).ceil() as usize).max(1);
+    let tail = tail_count(confidence, pnl.len());
     let worst = &pnl[..tail];
-    Ok(VarReport {
+    VarReport {
         base_value: base,
         var: -worst[tail - 1],
         expected_shortfall: -worst.iter().sum::<f64>() / tail as f64,
-    })
+    }
+}
+
+/// Shared CPU inputs and valuation order for paired GPU risk experiments.
+#[cfg(feature = "gpu-experiments")]
+pub mod experiment {
+    use super::*;
+    /// Post-horizon monitoring dates in the longest nested valuation.
+    pub fn monitoring_days(book: &[Position]) -> usize {
+        longest_nested(book)
+    }
+    /// Number of observations selected by the CPU tail convention.
+    pub fn tail_size(cfg: &VarConfig) -> usize {
+        tail_count(cfg.confidence, cfg.scenarios as usize)
+    }
+    /// One nested valuation requested by the CPU book pricer.
+    #[derive(Copy, Clone)]
+    pub struct KnockOut {
+        pub forward: f64,
+        pub strike: f64,
+        pub barrier: f64,
+        pub iv: f64,
+        pub steps: usize,
+    }
+    /// CPU-generated outer market moves and the shared inner-path pool.
+    pub struct Inputs<'a> {
+        book: &'a [Position],
+        forward: f64,
+        nested: NestedPaths,
+        moves: Vec<(f64, f64)>,
+        confidence: f64,
+    }
+    impl<'a> Inputs<'a> {
+        /// Prepare identical draws to the CPU risk engine.
+        pub fn new(
+            book: &'a [Position],
+            f: f64,
+            shocks: &Shocks,
+            cfg: &VarConfig,
+        ) -> Result<Self, McError> {
+            let nested = prepare_nested(book, f, shocks, cfg)?;
+            let moves = (0..cfg.scenarios)
+                .map(scenario_moves(f, *shocks, cfg.seed))
+                .collect();
+            Ok(Self {
+                book,
+                forward: f,
+                nested,
+                moves,
+                confidence: cfg.confidence,
+            })
+        }
+        /// Path-major cumulative normals and the number of dates per path.
+        pub fn cumulative(&self) -> (&[f64], usize) {
+            (&self.nested.cum, self.nested.days)
+        }
+        /// Row zero is today. Positive rows are one-based scenario indices.
+        pub fn value(
+            &self,
+            row: usize,
+            mut price: impl FnMut(KnockOut) -> f64,
+        ) -> Result<f64, McError> {
+            let quote = |forward, strike, barrier, iv, steps| {
+                price(KnockOut {
+                    forward,
+                    strike,
+                    barrier,
+                    iv,
+                    steps,
+                })
+            };
+            if row == 0 {
+                value_today(self.book, self.forward, quote)
+            } else {
+                let &(f, v) = self.moves.get(row - 1).ok_or(McError::InvalidInput {
+                    name: "scenario row",
+                    rule: "in range",
+                    value: row as f64,
+                })?;
+                value_tomorrow(self.book, f, v, quote)
+            }
+        }
+        /// Replay a nested valuation in FP64 on the stored path pool.
+        pub fn nested_price(&self, q: KnockOut) -> Result<f64, McError> {
+            check(
+                "steps",
+                "within the prepared pool",
+                q.steps as f64,
+                q.steps <= self.nested.days,
+            )?;
+            Ok(self
+                .nested
+                .knock_out(q.forward, q.strike, q.barrier, q.iv, q.steps))
+        }
+        /// Full FP64 value of one book row.
+        pub fn reference(&self, row: usize) -> Result<f64, McError> {
+            self.value(row, |q| {
+                self.nested
+                    .knock_out(q.forward, q.strike, q.barrier, q.iv, q.steps)
+            })
+        }
+        /// Apply Carlo's tail convention, sorting the supplied P&Ls in place.
+        pub fn report(&self, base: f64, pnl: &mut [f64]) -> Result<VarReport, McError> {
+            check(
+                "pnl count",
+                "one per scenario",
+                pnl.len() as f64,
+                pnl.len() == self.moves.len(),
+            )?;
+            Ok(tail_report(base, pnl, self.confidence))
+        }
+    }
 }
 
 /// A sample book used by the benchmarks and the Python comparison: a short strangle, a
