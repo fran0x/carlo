@@ -73,13 +73,17 @@ test: py-build
 doc:
     RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps
 
-# Refresh the measured latency chart and validate editable SVG sources
+# Refresh measured charts from committed CSVs and validate documentation
 docs-assets:
     uv run python benchmarks/scripts/plot.py
-    uv run python -c 'from pathlib import Path; import xml.etree.ElementTree as ET; files = sorted(Path("docs/assets").glob("*.svg")); assert files; [ET.parse(p) for p in files]; print(f"Validated {len(files)} SVG files")'
+    uv run python benchmarks/scripts/check_docs.py
+
+# Validate links, SVGs and reproducibility of the committed generated charts
+docs-check: docs-assets
+    git diff --exit-code -- docs/assets/gpu-latency.svg docs/assets/unified-gbm-2026-12-03.svg docs/assets/rng-2026-12-03.svg
 
 # Full gate: what CI would enforce
-ci: check test doc
+ci: check test doc docs-check
 
 # Download a new Deribit snapshot into data/ (network, read-only)
 fetch:

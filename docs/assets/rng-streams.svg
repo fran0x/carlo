@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="450" viewBox="0 0 960 450" role="img" aria-labelledby="title desc">
+<title id="title">Two ways to address random draws</title><desc id="desc">CPU streams advance locally; GPU counters identify independent random words.</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#64748b"/></marker></defs>
+<g font-family="system-ui, -apple-system, sans-serif">
+<rect x="1" y="1" width="958" height="448" rx="16" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="32" y="42" font-size="27" font-weight="700" fill="#172b43" text-anchor="start">Two ways to address random draws</text>
+<text x="32" y="68" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">CPU streams advance locally; GPU counters identify independent random words.</text>
+
+<rect x="32" y="94" width="436" height="300" rx="8" fill="#e8edf3" stroke="#cbd5e1"/>
+<rect x="492" y="94" width="436" height="300" rx="8" fill="#e0f2ef" stroke="#cbd5e1"/>
+<text x="50" y="124" font-size="20" font-weight="700" fill="#475569" text-anchor="start">CPU · ChaCha8</text>
+<text x="510" y="124" font-size="20" font-weight="700" fill="#08786f" text-anchor="start">GPU · Philox4x32-10</text>
+<rect x="74" y="146" width="352" height="46" rx="8" fill="#fff" stroke="#cbd5e1"/>
+<text x="250" y="174" font-size="16" font-weight="600" fill="#172b43" text-anchor="middle">Seed + logical chunk stream</text>
+<path d="M250 192L250 210" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="74" y="213" width="352" height="51" rx="8" fill="#fff" stroke="#cbd5e1"/>
+<text x="250" y="235" font-size="16" font-weight="600" fill="#172b43" text-anchor="middle">State + block counter</text>
+<text x="250" y="253" font-size="13" font-weight="400" fill="#52647b" text-anchor="middle">8 rounds → 16 words per block</text>
+<path d="M250 264L250 282" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="62" y="286" width="88" height="36" rx="8" fill="#fff" stroke="#cbd5e1"/>
+<text x="106" y="309" font-size="14" font-weight="600" fill="#475569" text-anchor="middle">Block 0</text>
+<rect x="158" y="286" width="88" height="36" rx="8" fill="#fff" stroke="#cbd5e1"/>
+<text x="202" y="309" font-size="14" font-weight="600" fill="#475569" text-anchor="middle">Block 1</text>
+<rect x="254" y="286" width="88" height="36" rx="8" fill="#fff" stroke="#cbd5e1"/>
+<text x="298" y="309" font-size="14" font-weight="600" fill="#475569" text-anchor="middle">Block 2</text>
+<rect x="350" y="286" width="88" height="36" rx="8" fill="#fff" stroke="#cbd5e1"/>
+<text x="394" y="309" font-size="14" font-weight="600" fill="#475569" text-anchor="middle">…</text>
+<text x="50" y="350" font-size="14" font-weight="400" fill="#52647b" text-anchor="start">256 logical chunks; each stream advances locally.</text>
+<text x="50" y="374" font-size="14" font-weight="400" fill="#52647b" text-anchor="start">Fixed merge order makes CPU scheduling irrelevant.</text>
+<rect x="534" y="146" width="352" height="46" rx="8" fill="#fff" stroke="#cbd5e1"/>
+<text x="710" y="174" font-size="16" font-weight="600" fill="#172b43" text-anchor="middle">Seed → two key words</text>
+<path d="M710 192L710 210" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="510" y="214" width="124" height="50" rx="8" fill="#fff" stroke="#cbd5e1"/>
+<text x="572" y="235" font-size="15" font-weight="600" fill="#08786f" text-anchor="middle">Path 0</text>
+<text x="572" y="252" font-size="12" font-weight="400" fill="#52647b" text-anchor="middle">step, dimension</text>
+<path d="M572 264L572 282" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="510" y="286" width="124" height="36" rx="8" fill="#fff" stroke="#cbd5e1"/>
+<text x="572" y="309" font-size="14" font-weight="600" fill="#08786f" text-anchor="middle">10 rounds</text>
+<rect x="646" y="214" width="124" height="50" rx="8" fill="#fff" stroke="#cbd5e1"/>
+<text x="708" y="235" font-size="15" font-weight="600" fill="#08786f" text-anchor="middle">Path 1</text>
+<text x="708" y="252" font-size="12" font-weight="400" fill="#52647b" text-anchor="middle">step, dimension</text>
+<path d="M708 264L708 282" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="646" y="286" width="124" height="36" rx="8" fill="#fff" stroke="#cbd5e1"/>
+<text x="708" y="309" font-size="14" font-weight="600" fill="#08786f" text-anchor="middle">10 rounds</text>
+<rect x="782" y="214" width="124" height="50" rx="8" fill="#fff" stroke="#cbd5e1"/>
+<text x="844" y="235" font-size="15" font-weight="600" fill="#08786f" text-anchor="middle">Path 2</text>
+<text x="844" y="252" font-size="12" font-weight="400" fill="#52647b" text-anchor="middle">step, dimension</text>
+<path d="M844 264L844 282" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="782" y="286" width="124" height="36" rx="8" fill="#fff" stroke="#cbd5e1"/>
+<text x="844" y="309" font-size="14" font-weight="600" fill="#08786f" text-anchor="middle">10 rounds</text>
+<text x="510" y="350" font-size="14" font-weight="400" fill="#52647b" text-anchor="start">Counter = [path, 0, step, dimension]</text>
+<text x="510" y="374" font-size="14" font-weight="400" fill="#52647b" text-anchor="start">Each address generates four words independently.</text>
+<text x="32" y="425" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">Conceptual stream layout; the same seed does not imply the same draws across generators.</text>
+
+</g></svg>

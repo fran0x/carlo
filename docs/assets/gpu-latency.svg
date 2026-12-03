@@ -1,1 +1,71 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480" viewBox="0 0 960 480" role="img" aria-labelledby="title desc"><title id="title">European call pricing on the M3 Max</title><desc id="desc">Recorded shared-draw sweep · warm median end-to-end latency</desc><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#52647b"/></marker></defs><g font-family="system-ui, -apple-system, sans-serif"><rect x="1" y="1" width="958" height="478" rx="16" fill="#f8fafc" stroke="#cbd5e1" opacity="1"/><text x="32" y="42" font-size="27" font-weight="700" fill="#172b43" text-anchor="start">European call pricing on the M3 Max</text><text x="32" y="68" font-size="15" font-weight="400" fill="#52647b" text-anchor="start">Recorded shared-draw sweep · warm median end-to-end latency</text><line x1="100" y1="110" x2="100" y2="380" stroke="#cbd5e1" stroke-width="1"  /><text x="100" y="404" font-size="14" font-weight="400" fill="#52647b" text-anchor="middle">1k</text><line x1="290" y1="110" x2="290" y2="380" stroke="#cbd5e1" stroke-width="1"  /><text x="290" y="404" font-size="14" font-weight="400" fill="#52647b" text-anchor="middle">10k</text><line x1="480" y1="110" x2="480" y2="380" stroke="#cbd5e1" stroke-width="1"  /><text x="480" y="404" font-size="14" font-weight="400" fill="#52647b" text-anchor="middle">100k</text><line x1="670" y1="110" x2="670" y2="380" stroke="#cbd5e1" stroke-width="1"  /><text x="670" y="404" font-size="14" font-weight="400" fill="#52647b" text-anchor="middle">1M</text><line x1="860" y1="110" x2="860" y2="380" stroke="#cbd5e1" stroke-width="1"  /><text x="860" y="404" font-size="14" font-weight="400" fill="#52647b" text-anchor="middle">10M</text><line x1="100" y1="380" x2="860" y2="380" stroke="#cbd5e1" stroke-width="1"  /><text x="85" y="385" font-size="14" font-weight="400" fill="#52647b" text-anchor="end">0.01</text><line x1="100" y1="326" x2="860" y2="326" stroke="#cbd5e1" stroke-width="1"  /><text x="85" y="331" font-size="14" font-weight="400" fill="#52647b" text-anchor="end">0.1</text><line x1="100" y1="272" x2="860" y2="272" stroke="#cbd5e1" stroke-width="1"  /><text x="85" y="277" font-size="14" font-weight="400" fill="#52647b" text-anchor="end">1</text><line x1="100" y1="218" x2="860" y2="218" stroke="#cbd5e1" stroke-width="1"  /><text x="85" y="223" font-size="14" font-weight="400" fill="#52647b" text-anchor="end">10</text><line x1="100" y1="164" x2="860" y2="164" stroke="#cbd5e1" stroke-width="1"  /><text x="85" y="169" font-size="14" font-weight="400" fill="#52647b" text-anchor="end">100</text><line x1="100" y1="110" x2="860" y2="110" stroke="#cbd5e1" stroke-width="1"  /><text x="85" y="115" font-size="14" font-weight="400" fill="#52647b" text-anchor="end">1000</text><polyline points="100,337.8823192326671 290,311.9614287647575 480,263.9421679166095 670,208.9365632336123 860,154.83374621857024" fill="none" stroke="#64748b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 5"/><circle cx="100" cy="337.8823192326671" r="4" fill="#64748b"/><circle cx="290" cy="311.9614287647575" r="4" fill="#64748b"/><circle cx="480" cy="263.9421679166095" r="4" fill="#64748b"/><circle cx="670" cy="208.9365632336123" r="4" fill="#64748b"/><circle cx="860" cy="154.83374621857024" r="4" fill="#64748b"/><polyline points="100,306.2595046648986 290,307.4116266032671 480,297.62421017197335 670,260.941520597783 860,208.71045875972314" fill="none" stroke="#334155" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3 4"/><circle cx="100" cy="306.2595046648986" r="4" fill="#334155"/><circle cx="290" cy="307.4116266032671" r="4" fill="#334155"/><circle cx="480" cy="297.62421017197335" r="4" fill="#334155"/><circle cx="670" cy="260.941520597783" r="4" fill="#334155"/><circle cx="860" cy="208.71045875972314" r="4" fill="#334155"/><polyline points="100,277.9789487787467 290,277.69571786929885 480,260.209719305695 670,215.41405341003025 860,162.06043021972383" fill="none" stroke="#0d9488" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="100" cy="277.9789487787467" r="4" fill="#0d9488"/><circle cx="290" cy="277.69571786929885" r="4" fill="#0d9488"/><circle cx="480" cy="260.209719305695" r="4" fill="#0d9488"/><circle cx="670" cy="215.41405341003025" r="4" fill="#0d9488"/><circle cx="860" cy="162.06043021972383" r="4" fill="#0d9488"/><polyline points="100,274.07044917356336 290,274.603731062919 480,257.07261367765955 670,214.2081433834732 860,161.38953590725242" fill="none" stroke="#2563eb" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="100" cy="274.07044917356336" r="4" fill="#2563eb"/><circle cx="290" cy="274.603731062919" r="4" fill="#2563eb"/><circle cx="480" cy="257.07261367765955" r="4" fill="#2563eb"/><circle cx="670" cy="214.2081433834732" r="4" fill="#2563eb"/><circle cx="860" cy="161.38953590725242" r="4" fill="#2563eb"/><polyline points="100,263.17386024702995 290,264.64920793875166 480,253.22134971671352 670,210.39751004437278 860,160.24740492506595" fill="none" stroke="#d97706" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="100" cy="263.17386024702995" r="4" fill="#d97706"/><circle cx="290" cy="264.64920793875166" r="4" fill="#d97706"/><circle cx="480" cy="253.22134971671352" r="4" fill="#d97706"/><circle cx="670" cy="210.39751004437278" r="4" fill="#d97706"/><circle cx="860" cy="160.24740492506595" r="4" fill="#d97706"/><line x1="35" y1="435" x2="60" y2="435" stroke="#64748b" stroke-width="3" stroke-dasharray="8 5" /><text x="67" y="440" font-size="14" font-weight="600" fill="#64748b" text-anchor="start">CPU sequential</text><line x1="220" y1="435" x2="245" y2="435" stroke="#334155" stroke-width="3" stroke-dasharray="3 4" /><text x="252" y="440" font-size="14" font-weight="600" fill="#334155" text-anchor="start">CPU Rayon</text><line x1="405" y1="435" x2="430" y2="435" stroke="#0d9488" stroke-width="3"  /><text x="437" y="440" font-size="14" font-weight="600" fill="#0d9488" text-anchor="start">metal</text><line x1="590" y1="435" x2="615" y2="435" stroke="#2563eb" stroke-width="3"  /><text x="622" y="440" font-size="14" font-weight="600" fill="#2563eb" text-anchor="start">wgpu</text><line x1="775" y1="435" x2="800" y2="435" stroke="#d97706" stroke-width="3"  /><text x="807" y="440" font-size="14" font-weight="600" fill="#d97706" text-anchor="start">cubecl</text><text x="480" y="467" font-size="15" font-weight="400" fill="#52647b" text-anchor="middle">Simulation paths (log scale) · latency in ms (log scale)</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480" viewBox="0 0 960 480" role="img" aria-labelledby="title desc">
+<title id="title">European call pricing on the M3 Max</title>
+<desc id="desc">Recorded shared-draw sweep; warm median end-to-end latency.</desc>
+<g font-family="system-ui, -apple-system, sans-serif">
+<rect x="1" y="1" width="958" height="478" rx="16" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="32" y="42" font-size="27" fill="#172b43" text-anchor="start" font-weight="700">European call pricing on the M3 Max</text>
+<text x="32" y="68" font-size="15" fill="#52647b" text-anchor="start" font-weight="400">Recorded shared-draw sweep · warm median end-to-end latency</text>
+<line x1="100" y1="110" x2="100" y2="380" stroke="#cbd5e1" stroke-width="1" stroke-dasharray=""/>
+<text x="100" y="404" font-size="14" fill="#52647b" text-anchor="middle" font-weight="400">1k</text>
+<line x1="290" y1="110" x2="290" y2="380" stroke="#cbd5e1" stroke-width="1" stroke-dasharray=""/>
+<text x="290" y="404" font-size="14" fill="#52647b" text-anchor="middle" font-weight="400">10k</text>
+<line x1="480" y1="110" x2="480" y2="380" stroke="#cbd5e1" stroke-width="1" stroke-dasharray=""/>
+<text x="480" y="404" font-size="14" fill="#52647b" text-anchor="middle" font-weight="400">100k</text>
+<line x1="670" y1="110" x2="670" y2="380" stroke="#cbd5e1" stroke-width="1" stroke-dasharray=""/>
+<text x="670" y="404" font-size="14" fill="#52647b" text-anchor="middle" font-weight="400">1M</text>
+<line x1="860" y1="110" x2="860" y2="380" stroke="#cbd5e1" stroke-width="1" stroke-dasharray=""/>
+<text x="860" y="404" font-size="14" fill="#52647b" text-anchor="middle" font-weight="400">10M</text>
+<line x1="100" y1="380" x2="860" y2="380" stroke="#cbd5e1" stroke-width="1" stroke-dasharray=""/>
+<text x="85" y="385" font-size="14" fill="#52647b" text-anchor="end" font-weight="400">0.01</text>
+<line x1="100" y1="326" x2="860" y2="326" stroke="#cbd5e1" stroke-width="1" stroke-dasharray=""/>
+<text x="85" y="331" font-size="14" fill="#52647b" text-anchor="end" font-weight="400">0.1</text>
+<line x1="100" y1="272" x2="860" y2="272" stroke="#cbd5e1" stroke-width="1" stroke-dasharray=""/>
+<text x="85" y="277" font-size="14" fill="#52647b" text-anchor="end" font-weight="400">1</text>
+<line x1="100" y1="218" x2="860" y2="218" stroke="#cbd5e1" stroke-width="1" stroke-dasharray=""/>
+<text x="85" y="223" font-size="14" fill="#52647b" text-anchor="end" font-weight="400">10</text>
+<line x1="100" y1="164" x2="860" y2="164" stroke="#cbd5e1" stroke-width="1" stroke-dasharray=""/>
+<text x="85" y="169" font-size="14" fill="#52647b" text-anchor="end" font-weight="400">100</text>
+<line x1="100" y1="110" x2="860" y2="110" stroke="#cbd5e1" stroke-width="1" stroke-dasharray=""/>
+<text x="85" y="115" font-size="14" fill="#52647b" text-anchor="end" font-weight="400">1000</text>
+<polyline points="100.000,337.882 290.000,311.961 480.000,263.942 670.000,208.937 860.000,154.834" fill="none" stroke="#64748b" stroke-width="3" stroke-dasharray="8 5" stroke-linejoin="round"/>
+<circle cx="100.000" cy="337.882" r="4" fill="#64748b"/>
+<circle cx="290.000" cy="311.961" r="4" fill="#64748b"/>
+<circle cx="480.000" cy="263.942" r="4" fill="#64748b"/>
+<circle cx="670.000" cy="208.937" r="4" fill="#64748b"/>
+<circle cx="860.000" cy="154.834" r="4" fill="#64748b"/>
+<line x1="35" y1="435" x2="60" y2="435" stroke="#64748b" stroke-width="3" stroke-dasharray="8 5"/>
+<text x="67" y="440" font-size="14" fill="#64748b" text-anchor="start" font-weight="600">CPU sequential</text>
+<polyline points="100.000,306.260 290.000,307.412 480.000,297.624 670.000,260.942 860.000,208.710" fill="none" stroke="#334155" stroke-width="3" stroke-dasharray="3 4" stroke-linejoin="round"/>
+<circle cx="100.000" cy="306.260" r="4" fill="#334155"/>
+<circle cx="290.000" cy="307.412" r="4" fill="#334155"/>
+<circle cx="480.000" cy="297.624" r="4" fill="#334155"/>
+<circle cx="670.000" cy="260.942" r="4" fill="#334155"/>
+<circle cx="860.000" cy="208.710" r="4" fill="#334155"/>
+<line x1="220" y1="435" x2="245" y2="435" stroke="#334155" stroke-width="3" stroke-dasharray="3 4"/>
+<text x="252" y="440" font-size="14" fill="#334155" text-anchor="start" font-weight="600">CPU Rayon</text>
+<polyline points="100.000,277.979 290.000,277.696 480.000,260.210 670.000,215.414 860.000,162.060" fill="none" stroke="#0d9488" stroke-width="3" stroke-dasharray="" stroke-linejoin="round"/>
+<circle cx="100.000" cy="277.979" r="4" fill="#0d9488"/>
+<circle cx="290.000" cy="277.696" r="4" fill="#0d9488"/>
+<circle cx="480.000" cy="260.210" r="4" fill="#0d9488"/>
+<circle cx="670.000" cy="215.414" r="4" fill="#0d9488"/>
+<circle cx="860.000" cy="162.060" r="4" fill="#0d9488"/>
+<line x1="405" y1="435" x2="430" y2="435" stroke="#0d9488" stroke-width="3" stroke-dasharray=""/>
+<text x="437" y="440" font-size="14" fill="#0d9488" text-anchor="start" font-weight="600">metal</text>
+<polyline points="100.000,274.070 290.000,274.604 480.000,257.073 670.000,214.208 860.000,161.390" fill="none" stroke="#2563eb" stroke-width="3" stroke-dasharray="" stroke-linejoin="round"/>
+<circle cx="100.000" cy="274.070" r="4" fill="#2563eb"/>
+<circle cx="290.000" cy="274.604" r="4" fill="#2563eb"/>
+<circle cx="480.000" cy="257.073" r="4" fill="#2563eb"/>
+<circle cx="670.000" cy="214.208" r="4" fill="#2563eb"/>
+<circle cx="860.000" cy="161.390" r="4" fill="#2563eb"/>
+<line x1="590" y1="435" x2="615" y2="435" stroke="#2563eb" stroke-width="3" stroke-dasharray=""/>
+<text x="622" y="440" font-size="14" fill="#2563eb" text-anchor="start" font-weight="600">wgpu</text>
+<polyline points="100.000,263.174 290.000,264.649 480.000,253.221 670.000,210.398 860.000,160.247" fill="none" stroke="#d97706" stroke-width="3" stroke-dasharray="" stroke-linejoin="round"/>
+<circle cx="100.000" cy="263.174" r="4" fill="#d97706"/>
+<circle cx="290.000" cy="264.649" r="4" fill="#d97706"/>
+<circle cx="480.000" cy="253.221" r="4" fill="#d97706"/>
+<circle cx="670.000" cy="210.398" r="4" fill="#d97706"/>
+<circle cx="860.000" cy="160.247" r="4" fill="#d97706"/>
+<line x1="775" y1="435" x2="800" y2="435" stroke="#d97706" stroke-width="3" stroke-dasharray=""/>
+<text x="807" y="440" font-size="14" fill="#d97706" text-anchor="start" font-weight="600">cubecl</text>
+<text x="480" y="467" font-size="15" fill="#52647b" text-anchor="middle" font-weight="400">Simulation paths (log scale) · latency in ms (log scale)</text>
+</g></svg>

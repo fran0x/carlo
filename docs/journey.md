@@ -55,7 +55,7 @@ The analytical solution and the simulation agree in the limit under the same mod
 *Is Rust faster? By how much, and why?*
 
 `crates/carlo` is the Rust library. Its engine splits the paths into 256 blocks, each with its
-own random stream. That makes the answer identical whether the work runs on 1 core or 14.
+own random stream. For a fixed configuration and implementation, the ordered merge makes sequential and parallel results bit-identical.
 Against Black-76, 95% of the options land within 2 standard errors.
 
 ```bash
@@ -73,7 +73,7 @@ is slower: 5.9 ms per million numbers, against 1.2 ms for `SmallRng`. Parallel R
 picture: it is 6–10× faster than its own single-thread run and 4–6× faster than NumPy on this
 14-core machine.
 
-The generator is the whole single-thread gap: the same loop with `SmallRng` takes 8.1 ms against
+Generator cost is a major contributor to the historical single-thread gap: the same loop with `SmallRng` takes 8.1 ms against
 16.4 ms with ChaCha8 (`just bench-rs -- gbm_european`), so it beats NumPy's 10–11 ms. The library
 keeps ChaCha8 because its independent streams make sequential and parallel runs bit-identical.
 
@@ -115,8 +115,7 @@ Share of 15 calibrated options within 2 standard errors of QuantLib (expect ~95%
 76-day call, 100k paths, parallel.
 
 **Lessons:** coarse time steps can bias the price, and a better scheme can matter more than
-simply adding steps. QE costs 1.8× more per step, but weekly QE reaches the same accuracy as
-fine-grained Euler about 28× faster. That shortcut only works when the product allows it: a
+simply adding steps. In the recorded test, weekly QE gave 93% coverage versus 100% for eight Euler steps per day, with about 28× lower latency. These small-sample coverage figures are not proof of equal pricing accuracy. That shortcut only works when the product allows it: a
 knock-out monitored daily still needs daily steps.
 
 The calibration also shows the limit of this model. Without bounds, the parameters drift to
@@ -127,7 +126,9 @@ but it does not fully describe the BTC volatility surface.
 
 ![Recorded Euler and QE validation coverage](assets/heston-scheme-accuracy.svg)
 
-## 5. Products only simulation can price
+<a name="5-products-only-simulation-can-price"></a>
+
+## 5. Path-dependent products
 
 *What about options that depend on the whole path?*
 
@@ -143,8 +144,7 @@ just checks
 |---:|---:|---:|---:|
 | 3,280 USD | 1,713 | 1,651 | 1,515 |
 
-**Lesson:** checking the barrier less often misses touches in between, so it overprices the
-knock-out.
+**Lesson:** more frequent contractual monitoring detects more breaches and reduces an up-and-out payoff on a shared path. A daily monitored contract is not incorrectly priced merely because an hourly monitored contract is cheaper. For a fixed continuous-monitoring contract, a coarse simulation grid can miss breaches.
 
 ![A coarse monitoring grid can miss an intermediate breach](assets/barrier-monitoring.svg)
 
@@ -154,8 +154,7 @@ knock-out.
 
 - **Greeks** (`greeks.rs`): move one input a little, reprice, and measure the difference.
 - **VaR** (`var.rs`, and `python/var_numpy.py` in NumPy): simulate 10,000 possible tomorrows,
-  reprice a small book in each one, and read off the loss at the worst 1%. The knock-out has no
-  formula, so every scenario runs its own simulation inside: 10,000 × 1,000 nested paths.
+  reprice a small book in each one, and read off the loss at the worst 1%. The Heston knock-out in this implementation is valued by simulation, so every scenario runs its own simulation inside: 10,000 × 1,000 nested paths.
 
 | 1-day 99% VaR | NumPy | Rust, 1 thread | Rust, parallel |
 |---|---:|---:|---:|
@@ -165,8 +164,7 @@ knock-out.
 
 - For Greeks, pricing with different random numbers buries the tiny difference in noise and
   makes gamma useless.
-- For VaR, today's value and every scenario must share their random numbers too, or noise shifts
-  every result. The first version had this bug (NumPy said 17,959, Rust 13,164). The fix values
+- For this nested VaR implementation, pairing inner draws between the baseline and scenarios reduces noise in loss differences. The first version had this bug (NumPy said 17,959, Rust 13,164). The fix values
   today as the average of tomorrow's value over the first day's move, computed on the
   scenarios' own paths (Gauss–Hermite quadrature). The two now agree to within ordinary noise
   (16,632 vs 16,138), and the shared paths also made the VaR 6–26× faster.
@@ -223,6 +221,8 @@ The [illustrated architecture guide](gpu-architecture.md) explains the hardware
 behind these findings: SIMD groups, memory, random streams, reduction and precision.
 The lesson is to batch work, avoid unnecessary materialization and compare against
 a CPU that also reuses work.
+
+The subsequent [unified GBM measurements](gpu-benchmarks.md#unified-european-gbm-benchmark) and [random number experiments](random-number-generation.md) isolate the roles of the sampler, precision and execution pipeline.
 
 ![Evolution from shared-draw Metal to GPU-native pricing](assets/pipeline-redesign.svg)
 

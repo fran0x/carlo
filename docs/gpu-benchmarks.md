@@ -8,6 +8,8 @@ the portable workflow and `just gpu::check` for backend compilation and linting.
 Use `just gpu::test` on a physical GPU. Run all recipes from the repository root;
 the root `justfile` declares the [`gpu`](../gpu.just) module.
 
+Use the [historical million-path experiment](#historical-million-path-benchmark) to reproduce the original GPU findings, or the [unified benchmark](#unified-european-gbm-benchmark) for the later controlled and optimized comparison. The [RNG chapter](random-number-generation.md) isolates sample generation from pricing.
+
 ## Benchmark environment
 
 | | Recorded configuration |
@@ -199,6 +201,8 @@ common lockfile. A default locked build selects only the portable crates.
 The backend crates own device buffers and runtime-specific unsafe calls.
 
 ### Measured on 3 December 2026
+
+![Unified GBM benchmark with separate optimized and controlled panels](assets/unified-gbm-2026-12-03.svg)
 
 Apple M3 Max, 14 CPU cores, 30 GPU cores, 36 GB unified memory, macOS 26.6.2 arm64,
 Rust 1.100.0 release with LTO, Python 3.13.14, NumPy 2.5.4 and Numba 0.68.1.

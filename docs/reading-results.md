@@ -18,10 +18,13 @@ or trading signals.
 | `just checks` | Validation results in the terminal | Do the simulations agree with formulas, market marks and an independent implementation? |
 | `just bench-py` | Terminal table and `out/bench.md` | How do Python and Rust compare on the same calculations? |
 | `just bench-rs` | Criterion benchmark report | Which parts of the Rust implementation cost time? |
+| `just bench-all` | CSV on stdout | Compare complete pricing pipelines and shared-draw controls |
+| `just rng-bench` | CSV on stdout | Separate raw, uniform and Gaussian generation costs and diagnostics |
+| `just gpu::validate` | CSV on stdout | Check shared-draw pricing against FP64 and analytical references |
+| `just gpu::sweep ...` | CSV on stdout | Repeat a named GPU experiment across configurations |
 | `just live ...` | Live prices and latency percentiles in the terminal | How long does repricing take after a ticker message arrives? |
 
-`just fetch` and `just live` contact Deribit's public APIs. The other commands work from
-local files after the dependencies have been installed.
+`just fetch` and `just live` contact Deribit's public APIs. The other commands work from local files or fixed fixtures after dependencies have been installed. Redirect benchmark CSV output to a file to retain it.
 
 ## One run, in plain English
 
@@ -96,8 +99,7 @@ The Heston report also prints a mean `z` score:
 z = (Monte Carlo price - reference price) / standard error
 ```
 
-If the mean stays clearly positive or negative, the errors are leaning in one direction. That is
-a sign of discretisation bias, not ordinary simulation noise. The Euler/QE comparison answers a
+If the mean stays clearly positive or negative, the errors are leaning in one direction. That can indicate discretisation bias, a convention mismatch or another systematic error; inspect across independent seeds before concluding. The Euler/QE comparison answers a
 practical question: how much speed can you gain before the time steps distort the price?
 
 ### Black-76 versus the Deribit mark
@@ -155,7 +157,7 @@ parameters. The relationships are as important as the absolute prices:
 - In the checked scenario, the Asian call is cheaper because its payoff uses the average
   price rather than the final price.
 - An up-and-out call is cheaper because it becomes worthless after touching its barrier.
-- More frequent barrier monitoring finds more touches and therefore lowers the knock-out price.
+- For otherwise identical up-and-out contracts on nested monitoring grids, finer monitoring can only reduce the payoff on a shared path. Distinguish the contractual grid from numerical integration steps.
 
 These prices are a starting point for a quote or a scenario, not the finished number. A real
 quote also needs a bid/ask spread, hedge cost, liquidity, fees, capital usage and a model-risk
@@ -227,6 +229,14 @@ For each row, identify where random draws, payoff evaluation and aggregation run
 For a batch, also check whether the CPU baseline reuses simulated terminals across strikes. The [Greeks comparison](gpu-computing.md#4-what-can-a-book-of-options-share) includes both independent CPU pricing calls and batched Rayon. Its timing columns apply to the entire book and repeat on each instrument's CSV row. Sum those columns across instruments and you would count the same work multiple times.
 
 For accuracy, a paired difference measures how much two implementations disagree on the same random draws. Monte Carlo standard error measures uncertainty from sampling. For gamma, the shared-shock FP64 replay lets you see rounding error grow as the bump shrinks, even when both implementations use the same seed.
+
+### Reading the unified and RNG CSVs
+
+The unified GBM runner emits `controlled` rows (shared ChaCha8 draws, FP32 payoffs and host FP64 moments) and `optimized` rows (each implementation's natural pipeline). Compare controlled rows for closer arithmetic matching; compare optimized rows for end-to-end implementation performance. Do not mix the two categories into a hardware speedup.
+
+`first_ms` is the first pricing or sampling call, potentially including lazy compilation; `median_ms` summarizes the subsequent warm repetitions. `p95_ms` and `p99_ms` are reported when at least 100 warm observations are available. `device_ms` excludes some host work and is not additive to complete latency. `paired_error` is the signed difference from the shared-sample FP64 reference, not the standard error; a blank field means unavailable or inapplicable.
+
+The RNG CSV separates `raw`, `uniform` and `normal` stages. Compare `median_ms` or `samples_per_s` within a stage and check `raw_bits`, output size and allocation boundaries. `mean`, `variance`, `q01`, `q50`, `q99` and `lag1` are basic diagnostics, not a proof of statistical quality. The GPU only has a normal row in the recorded run. See [RNG methods and limitations](random-number-generation.md) and [the recorded GBM comparison](gpu-benchmarks.md#unified-european-gbm-benchmark).
 
 ### Separate four sources of error
 
