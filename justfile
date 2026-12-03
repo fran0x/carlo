@@ -4,7 +4,25 @@
 # market-data API (no account, no orders). Everything else runs offline on the frozen
 # snapshot in data/.
 
-import "gpu.just"
+# GPU recipes have their own namespace.
+mod gpu
+
+# Compatibility aliases for existing scripts and users.
+alias gpu-info := gpu::info
+alias gpu-fundamentals := gpu::fundamentals
+alias gpu-check := gpu::check
+alias gpu-test := gpu::test
+alias gpu-bench := gpu::bench
+alias gpu-private := gpu::private
+alias gpu-validate := gpu::validate
+alias gpu-cpu-control := gpu::cpu-control
+alias gpu-rng := gpu::rng
+alias gpu-rng-price := gpu::rng-price
+alias gpu-reduce := gpu::reduce
+alias gpu-paths := gpu::paths
+alias gpu-greeks := gpu::greeks
+alias gpu-sweep := gpu::sweep
+alias gpu-risk := gpu::risk
 
 set shell := ["bash", "-uc"]
 

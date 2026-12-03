@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 first=true
 measure() {
     local output
-    output=$(just gpu-greeks "$@")
+    output=$(just gpu::greeks "$@")
     if "$first"; then
         echo "$output"
         first=false

@@ -141,7 +141,7 @@ not depend on GPU runtimes.
 | [`crates/carlo-cubecl`](crates/carlo-cubecl) | Shared-draw terminal pricing using CubeCL's Metal backend |
 | [`benchmarks/scripts`](benchmarks/scripts) | Unified benchmark runner, RNG runner, validation, sweeps and plotting |
 | [`benchmarks/results`](benchmarks/results) | Historical and current recorded CSV measurements |
-| [`justfile`](justfile) and [`gpu.just`](gpu.just) | Root developer interface and imported GPU recipes |
+| [`justfile`](justfile) and [`gpu.just`](gpu.just) | Root developer interface and GPU recipe module |
 
 Ordinary Cargo commands select the default members (`carlo`, `carlo-py`,
 `carlo-live`). GPU binaries require the explicit `metal`, `wgpu` or `cubecl`
@@ -230,19 +230,19 @@ GPU experiments share the root Cargo workspace. Each GPU recipe enables its back
 feature automatically. The following commands use fixed financial fixtures.
 
 ```bash
-just gpu-info                              # inspect device and pipeline limits
-just gpu-check                             # format and lint GPU crates
-just gpu-test                              # include physical-device tests
-just gpu-fundamentals 1000003 128 11         # compute and memory experiments
-just gpu-bench metal 1000000 128 11 42 call  # shared-draw terminal pricing
-just gpu-bench wgpu 1000000 128 11 42 call
-just gpu-bench cubecl 1000000 128 11 42 call
-just gpu-reduce all 1000000 128 101 42 call  # GPU RNG and reduction comparison
+just gpu::info                              # inspect device and pipeline limits
+just gpu::check                             # format and lint GPU crates
+just gpu::test                              # include physical-device tests
+just gpu::fundamentals 1000003 128 11         # compute and memory experiments
+just gpu::bench metal 1000000 128 11 42 call  # shared-draw terminal pricing
+just gpu::bench wgpu 1000000 128 11 42 call
+just gpu::bench cubecl 1000000 128 11 42 call
+just gpu::reduce all 1000000 128 101 42 call  # GPU RNG and reduction comparison
 ```
 
-All commands run from the repository root. The root `justfile` imports `gpu.just`;
+All commands run from the repository root. The root `justfile` declares `mod gpu`, loading `gpu.just`;
 there is no separate GPU workspace or separate command entry point. Run `just`
-for the complete recipe list, or follow the [GPU reproduction guide](docs/gpu-benchmarks.md).
+for the complete recipe list, `just --list gpu` for module recipes (legacy `gpu-*` aliases remain supported), or follow the [GPU reproduction guide](docs/gpu-benchmarks.md).
 
 ### Unified benchmarks and random numbers
 
