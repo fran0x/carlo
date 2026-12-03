@@ -124,3 +124,63 @@ just gpu-sweep risk > out/risk.csv
   [Phase reports at the published revision](https://github.com/fran0x/carlo/tree/b652e37/docs/gpu)
 
 </details>
+
+## Unified European GBM benchmark
+
+`just bench-all --reps 101` runs the frozen European call across all implementations
+and writes CSV to stdout. Add `--cpu-only` for a portable run. Set `--paths`,
+`--seed` and `--width` to change the case. Each row gives the forward, strike,
+maturity, volatility and logical sample count. Run one command at a time.
+
+| Comparison | What each row measures |
+|---|---|
+| Controlled | Sequential Rust, Rayon, Metal, wgpu and CubeCL consume the same ChaCha8 draws. Each timed price includes host RNG, FP32 conversion, FP32 payoff evaluation and ordered FP64 host reduction. The paired error is the difference from Carlo's FP64 price on those draws. |
+| Optimized | NumPy, sequential and parallel Numba, sequential Rust and Rayon use their usual FP64 pricing pipelines. Metal generates Philox normals and reduces FP32 moments on the GPU. Each row has its own RNG and aggregation costs. Compare price and standard error with Black-76. |
+
+Each implementation runs once before timing the warm repetitions. The first call
+is recorded separately and can include Numba JIT or CubeCL lazy compilation.
+Device setup and explicit pipeline compilation are reported where the runtime
+exposes them. A fresh process can still reuse a driver or Numba disk cache.
+CPU optimized rows time the Python call, including the binding for Rust.
+Warm end-to-end time covers pricing with resources available. Device time covers
+only GPU work. p95 and p99 use nearest-rank observations with at least 100 warm runs.
+A blank field means the metric is unavailable or inapplicable.
+
+GPU development and the macOS compilation job use Rust 1.100.0. The portable
+crates retain their Rust 1.88 minimum. Cargo resolves optional packages into the
+common lockfile. A default locked build selects only the portable crates.
+The backend crates own device buffers and runtime-specific unsafe calls.
+
+### Measured on 3 December 2026
+
+Apple M3 Max, 14 CPU cores, 30 GPU cores, 36 GB unified memory, macOS 26.6.2 arm64,
+Rust 1.100.0 release with LTO, Python 3.13.14, NumPy 2.5.4 and Numba 0.68.1.
+Runs were serial, with default Rayon settings, 14 Numba threads and no custom Rust
+flags. System load and thermal state were unmeasured. The call used 100,003 paths,
+seed 42, GPU width 128, one first call and 101 warm repetitions.
+
+| Implementation | Controlled, median ms | Optimized, median ms |
+|---|---:|---:|
+| NumPy | | 0.964 |
+| Numba sequential | | 3.617 |
+| Numba parallel | | 0.687 |
+| Rust sequential | 1.123 | 1.525 |
+| Rust Rayon | 1.304 | 0.233 |
+| Native Metal | 1.576 | 0.249 |
+| wgpu | 1.676 | |
+| CubeCL | 2.145 | |
+
+The controlled Metal kernel took 0.018 ms inside a 1.576 ms price. Moving RNG and
+aggregation onto Metal brought the complete price to 0.249 ms, close to the optimized
+Rayon time of 0.233 ms on this case. The controlled GPU prices differed from the
+shared-sample FP64 price of 3,119.026676 by less than 0.00058. Its standard error
+was 20.205169 and Black-76 gave 3,127.490665. The optimized Philox estimate used
+different paths and has no paired-error entry. The CSV includes all first-call,
+warm-tail and device timings. The parallel Numba price is the last measured estimate.
+[Recorded GBM rows](../benchmarks/results/unified-gbm-2026-12-03.csv)
+
+For the migration check, the CPU suite passed before and after consolidation
+(28 core, 5 live and 9 Python tests), as did five hardware-independent benchmark
+tests and eight physical-device tests. All 45 shared-draw validation rows from
+`just gpu-validate` matched the pre-migration run at `b708a54` byte for byte.
+The dated files above are separate from the original sweeps.

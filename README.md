@@ -120,4 +120,6 @@ the CPU. [GPU lessons and measurements](docs/gpu-computing.md) · [Reproduce the
 - [Reading the results](docs/reading-results.md): what each number means and how it is used.
 - [Glossary](docs/glossary.md): options and Monte Carlo terms used in the project.
 - [GPU experiments and commands](docs/gpu-computing.md) for running the comparisons on Apple Silicon.
+- [Unified GBM benchmark](docs/gpu-benchmarks.md#unified-european-gbm-benchmark) compares Python, Rust and GPU pricing with `just bench-all`.
+- [Random-number generation](docs/random-number-generation.md) follows a simulation shock from seed to path and explains `just rng-bench`.
 - Licence: MIT (`LICENSE`). It does not cover Deribit data you download.
