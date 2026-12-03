@@ -1,0 +1,2 @@
+paths,width,reps,seed,right,seq_ms,rayon_ms,rng_ms,cast_ms,host_dispatch_ms,reduce_ms,total_ms,device_ms,first_total_ms,price,se,black76,paired_bias,max_path_fp32,max_path_fp64
+1000000,128,21,42,Call,14.721875,1.616042,6.360625,0.111542,0.921291,3.991500,11.388166,0.097875,16.608084,3128.955023977,6.384299104,3127.490664644,0.000574454,0.031250000,0.019370084

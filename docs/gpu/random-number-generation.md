@@ -45,7 +45,7 @@ Apple M3 Max, macOS 26.6.2 arm64, Rust 1.100.0, release profile, AC power. One u
 
 The fused price kernel writes just the payoff per path. The timed comparison copies those payoffs to the same kind of preallocated host array used by the shared-input control before accumulating FP64 Welford moments. Standalone pricing can read the Metal allocation directly. Device intervals are command-buffer timestamps. Host totals exclude pipeline setup and out-of-band validation.
 
-At 1,000 paths the staged and fused Philox pipelines took 0.283 and 0.276 ms. Dispatch overhead leaves little benefit at that size. At ten million paths the corresponding totals were 222.926 and 41.686 ms. FP64 host reduction accounted for 38.722 ms of the latter. This makes hierarchical GPU reduction the next experiment.
+At 1,000 paths the staged and fused Philox pipelines took 0.283 and 0.276 ms. Dispatch overhead leaves little benefit at that size. At ten million paths the corresponding totals were 222.926 and 41.686 ms. FP64 host reduction accounted for 38.722 ms of the latter. Phase 5 measures [hierarchical GPU reduction](parallel-reduction.md) on these paths.
 
 ## Numerical checks
 
