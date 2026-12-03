@@ -8,7 +8,7 @@ import io
 import subprocess
 import sys
 
-writer = csv.writer(sys.stdout)
+writer = csv.writer(sys.stdout, lineterminator="\n")
 writer.writerow(
     [
         "backend",
