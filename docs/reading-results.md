@@ -78,8 +78,9 @@ formula.
 
 ![Standard error falls as the path count grows](assets/monte-carlo-convergence.svg)
 
-*A fixed GBM example. Four times as many paths roughly halves the standard error.
-[Editable Excalidraw source](assets/monte-carlo-convergence.excalidraw).*
+*A fixed GBM example. Four times as many paths roughly halves the standard error.*
+
+![Approximate 95 percent Monte Carlo confidence interval](assets/confidence-interval.svg)
 
 ## What `just checks` is telling you
 
@@ -126,8 +127,7 @@ downward, so **skew** is the more precise description.
 
 ![Synthetic observations, a Heston fit and flat GBM volatility](assets/synthetic-volatility-smile.svg)
 
-*This teaching chart is synthetic. It shows the shape without redistributing Deribit market data.
-[Editable Excalidraw source](assets/synthetic-volatility-smile.excalidraw).*
+*This teaching chart is synthetic. It shows the shape without redistributing Deribit market data.*
 
 `data/heston.json` contains:
 
@@ -173,6 +173,8 @@ Greeks describe small local changes around the current inputs:
 Greeks are local approximations, not worst-case losses. Large market moves, barrier events and
 changes in the volatility surface require full repricing or stress scenarios.
 
+![Local option sensitivity curves](assets/greeks-sensitivities.svg)
+
 ## VaR and expected shortfall
 
 The benchmark reports `base_value`, Value at Risk (`var`) and expected shortfall. Losses are
@@ -185,8 +187,7 @@ positive numbers. If the Rust benchmark reports `VaR 16,138, ES 18,735` at 99% c
 ![Loss distribution with VaR and expected shortfall](assets/var-loss-distribution.svg)
 
 *This chart uses the NumPy baseline, which gives VaR 16,632 and expected shortfall 18,808
-from different random draws. Red marks the worst 1%.
-[Editable Excalidraw source](assets/var-loss-distribution.excalidraw).*
+from different random draws. Red marks the worst 1%.*
 
 A risk manager might use these measures to set limits, allocate capital or compare two books.
 They do not predict the worst possible loss. Carlo uses a built-in sample book and assumed
@@ -217,6 +218,8 @@ exchange publication time, network transit before receipt, order construction an
 The percentiles can guide capacity and latency budgets, but they are not end-to-end trading
 latency.
 
+![Conceptual sorted latency observations](assets/latency-percentiles.svg)
+
 ## Reading a CPU/GPU comparison
 
 For each row, identify where random draws, payoff evaluation and aggregation run. Two rows can price the same option with the same path count while assigning very different amounts of work to the GPU. Compare warm wall time for a complete price or book. Device time measures only the GPU interval, and repeated warm calls reuse resources. For a one-off call, check setup and first-dispatch timing as well. [Backend timing boundaries](gpu-benchmarks.md#benchmark-environment)
@@ -224,6 +227,20 @@ For each row, identify where random draws, payoff evaluation and aggregation run
 For a batch, also check whether the CPU baseline reuses simulated terminals across strikes. The [Greeks comparison](gpu-computing.md#4-what-can-a-book-of-options-share) includes both independent CPU pricing calls and batched Rayon. Its timing columns apply to the entire book and repeat on each instrument's CSV row. Sum those columns across instruments and you would count the same work multiple times.
 
 For accuracy, a paired difference measures how much two implementations disagree on the same random draws. Monte Carlo standard error measures uncertainty from sampling. For gamma, the shared-shock FP64 replay lets you see rounding error grow as the bump shrinks, even when both implementations use the same seed.
+
+### Separate four sources of error
+
+| Error | How to investigate |
+|---|---|
+| Sampling | Independent seeds and standard error |
+| Arithmetic | Replay identical draws in FP32 and FP64 |
+| Discretization | Refine the time grid without changing contract monitoring |
+| Model | Compare calibration and stress assumptions |
+
+A correct aggregate can conceal an incorrect scenario. Inspect individual loss
+differences as well as VaR and ES. See [numerical precision](gpu-architecture.md#9-numerical-precision).
+
+![Sampling, arithmetic, discretization and model error](assets/four-error-sources.svg)
 
 ## Before you trust a number
 
@@ -235,8 +252,6 @@ For accuracy, a paired difference measures how much two implementations disagree
 6. Add spreads, fees, liquidity, funding, stress scenarios and model-risk reserves where relevant.
 7. Re-run across snapshots and configurations; one deterministic run is not evidence of stability.
 
-The SVGs are exports of the editable Excalidraw files stored beside them. Regenerate every
-documentation visual with `just docs-assets`; this requires Node.js 22 or newer and an installed
-Chrome, Chromium, Edge or Firefox. `npx` downloads the pinned official Excalidraw CLI if it is not
-already cached. The visual sources use fixed offline values and do not contain downloaded market
-observations.
+The illustrations are editable SVG sources in [assets](assets/). The statistical
+illustrations preserve the earlier fixed teaching data; the latency chart uses the recorded
+benchmark CSVs. No downloaded market observations are included.

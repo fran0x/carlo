@@ -29,6 +29,16 @@ register pressure and occupancy were unmeasured. To inspect first-call costs or 
 tails, run the shared-draw benchmark with 101 repetitions. Driver caches may persist across
 processes.
 
+![Cold setup and warm measurement lifecycle](assets/benchmark-lifecycle.svg)
+
+## Interpret timing boundaries
+
+The shared-draw Metal run at one million paths records 0.097 ms of device time,
+but 11.166 ms of full pricing time. Host dispatch includes device execution and
+waiting: do not add device time to it again. The Philox-plus-tree comparison
+against Rayon changes RNG and precision, so it measures complete implementations,
+not pure hardware speedup. See [performance engineering](gpu-architecture.md#8-performance-engineering).
+
 ## Reproduce the README table
 
 Price a European call with 1,000,000 paths, forward 67,931.42, strike 72,000, expiry
@@ -57,6 +67,28 @@ It computes payoffs on the CPU in FP32 with the same input and host FP64 reducti
 the shared-draw GPU experiment. Run `just gpu-validate` to check shared-sample pricing
 against the CPU reference and analytical Black-76 prices across seeds and contracts.
 [Validation results](../benchmarks/results/validation.csv)
+
+![Controlled precision, hardware, RNG and aggregation experiments](assets/benchmark-controls.svg)
+
+### Historical Python baseline and comparability
+
+The [earlier CPU benchmark](journey.md#3-the-same-in-rust-then-in-parallel) includes
+NumPy, sequential and parallel Numba, and sequential and parallel Rust through PyO3.
+It uses the same nominal GBM fixture and one million paths, but a different run and
+toolchain. The Python harness warms Numba before timing, uses five repetitions by
+default for this fixture, and includes the Python/Rust call boundary. NumPy uses
+its own random generator, and Numba's parallel RNG is not deterministic across runs.
+The GPU benchmark uses native Rust executables, different repetition counts and
+in its fully GPU-native case different RNG and precision.
+
+![Historical Python/Rust and later native GPU measurements](assets/benchmark-python-gpu.svg)
+
+Run `just bench-py` to reproduce the Python/Rust comparison (the full command also
+requires the local market snapshot). See [python/bench.py](../python/bench.py).
+For a new controlled language/backend comparison, use the same host, build,
+financial fixture, precision and logical draws where possible; record warm-up,
+RNG, aggregation and end-to-end timing boundaries. No new combined benchmark
+has been run for this documentation.
 
 ## Run another experiment
 

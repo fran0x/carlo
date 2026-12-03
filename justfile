@@ -55,13 +55,10 @@ test: py-build
 doc:
     RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps
 
-# Render the editable Excalidraw documentation sources as SVG (Node 22+, installed browser)
+# Refresh the measured latency chart and validate editable SVG sources
 docs-assets:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    for source in docs/assets/*.excalidraw; do
-        npx --yes @excalidraw/cli@1.0.0 render "$source" --out "${source%.excalidraw}.svg"
-    done
+    uv run python benchmarks/scripts/plot.py
+    uv run python -c 'from pathlib import Path; import xml.etree.ElementTree as ET; files = sorted(Path("docs/assets").glob("*.svg")); assert files; [ET.parse(p) for p in files]; print(f"Validated {len(files)} SVG files")'
 
 # Full gate: what CI would enforce
 ci: check test doc
