@@ -47,6 +47,6 @@ Use `CARLO_SHADER_LOG=1 just gpu-bench wgpu 257 32 1` or `CUBECL_DEBUG_LOG=stder
 |---|---|
 | 4. Random streams | [Native Metal results](random-number-generation.md). Compare the existing CPU generator with Philox on GPU. Define a disjoint counter layout for path, step and dimension, verify published known answers, then Box–Muller endpoints, moments, quantiles and stream correlations. Preserve the existing shared-input path to isolate RNG changes. |
 | 5. Aggregation | [Native Metal reduction results](parallel-reduction.md). Compare CPU FP64 Welford with group-local and hierarchical pairwise moments. Sweep widths and reduction order; include CPU/GPU synchronization and bytes returned. |
-| 6. Exotics | Reproduce Carlo's exact monitoring dates, Heston scheme, correlated draws, running Asian sum and barrier state before comparing early exit with masking. |
+| 6. Exotics | [Native Heston results](path-dependent.md). Compare Euler and QE on shared shocks, discrete Asian and barrier monitoring, early exit and multiple paths per thread. |
 | 7. Greeks | Share path draws across finite-difference bumps and evaluate cancellation across bump sizes against analytical Greeks. Reuse terminals across same-model strikes. |
 | 8. Risk | Batch outer scenarios and stream inner paths. Preserve today's quadrature valuation, common draws, loss ordering and tail convention; compare VaR and ES against the existing book. |

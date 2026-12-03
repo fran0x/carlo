@@ -55,3 +55,5 @@ The million-path call was 3128.9550, compared with Black-76 at 3127.4907 and a M
 [GPU-native random sampling](random-number-generation.md) covers the phase 4 Philox stream contract, M3 Max measurements and numerical checks.
 
 [Parallel payoff reduction](parallel-reduction.md) compares FP64 host moments, local and hierarchical GPU trees, SIMD shuffles and atomic aggregation.
+
+[Heston and path-dependent options](path-dependent.md) compares Euler and QE, running Asian averages and early barrier exit with shared-shock CPU replay.
