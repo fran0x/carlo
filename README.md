@@ -1,6 +1,6 @@
 # carlo
 
-**A Rust and Python lab for pricing and risk-testing Bitcoin options with Monte Carlo simulation.**
+**A Rust and Python lab for Monte Carlo pricing and risk, comparing CPU and GPU execution on Bitcoin options.**
 
 Take one European BTC option and price it four ways: Black-76, NumPy, Numba and Rust.
 Then compare the answers and the time each one takes. The project also prices
@@ -13,6 +13,20 @@ It does not place trades.
 - A fixed seed produces bit-identical sequential and parallel Rust results.
 - Only `fetch` and `live` contact Deribit, using its public, read-only market-data APIs.
 - Benchmarks and market comparisons state the snapshot and machine they came from.
+
+## CPU vs GPU on the M3 Max
+
+For one million European option paths, Rayon on the CPU beat Metal when the GPU only computed payoffs. Metal became **6× faster than Rayon** once it also generated random draws and aggregated the payoffs. These are warm median times for a complete price on a 30-core Apple M3 Max, including synchronization.
+
+| Execution strategy for the same European call | Random draws | Payoffs | Aggregation | Time |
+|---|---|---|---|---:|
+| Parallel Rust (Rayon) | CPU, ChaCha | CPU, FP64 | CPU, FP64 | 1.62 ms |
+| Metal with CPU draws and aggregation | CPU, ChaCha | GPU, FP32 | CPU, FP64 | 11.17 ms |
+| Metal with GPU draws and aggregation | GPU, Philox | GPU, FP32 | GPU reduction tree, CPU reads the summary | 0.269 ms |
+
+The CPU FP64 pricer supplies the numerical reference. Replaying shared draws separates rounding error from Monte Carlo sampling noise. The shared-draw experiment also runs through wgpu (WGSL) and CubeCL (Rust kernels). [Backend comparison](docs/gpu/benchmarks.md) · [GPU reduction and accuracy](docs/gpu/parallel-reduction.md)
+
+Batch size matters too. For prices and Greeks on eight options, batched Rayon won at 10,003 paths per option (0.197 ms vs 0.238 ms on Metal). At 100,003 paths, Metal won (0.420 ms vs 0.813 ms on Rayon). Reproduce that comparison on a Metal-equipped Mac with `just gpu-greeks 100003 8 11 42`. [Batched Greeks](docs/gpu/batched-greeks.md) · [Heston and path-dependent options](docs/gpu/path-dependent.md) · [Nested portfolio risk](docs/gpu/nested-risk.md)
 
 ## Repo in one minute
 
@@ -34,7 +48,7 @@ The project covers:
 | Can simulation reproduce a known price? | GBM Monte Carlo checked against Black-76 and Deribit marks |
 | What is a path-dependent option worth? | Heston pricing for knock-out and Asian options |
 | How much could a book lose tomorrow? | One-day Value at Risk and expected shortfall for a sample book |
-| How fast can it run? | Python/Rust benchmarks and live repricing latency |
+| How fast can it run? | CPU/GPU pricing benchmarks, Python/Rust comparisons and live repricing latency |
 
 ## Quick start
 
