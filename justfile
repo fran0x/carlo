@@ -104,3 +104,7 @@ gpu-check:
 gpu-test:
     cargo test --locked --release --manifest-path gpu/Cargo.toml --workspace
     cargo test --locked --release --manifest-path gpu/Cargo.toml --workspace -- --ignored
+
+# Terminal GBM, followed by optional paths, width, reps, seed, right, strike, expiry, vol, forward
+gpu-bench backend="metal" *ARGS:
+    cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-{{backend}} -- gbm {{ARGS}}

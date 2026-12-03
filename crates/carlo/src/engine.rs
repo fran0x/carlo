@@ -50,6 +50,23 @@ pub(crate) fn chunk_rng(seed: u64, chunk: u64) -> ChaCha8Rng {
     rng
 }
 
+/// Fill a shared-sample experiment with the same FP64 normals as terminal GBM.
+#[cfg(feature = "gpu-experiments")]
+pub fn gbm_normals(out: &mut [f64], seed: u64) {
+    use rand::RngExt;
+    use rand_distr::StandardNormal;
+    let n = out.len() as u64;
+    let mut tail = out;
+    for c in 0..CHUNKS {
+        let (chunk, rest) = tail.split_at_mut(paths_in_chunk(n, c) as usize);
+        let mut rng = chunk_rng(seed, c);
+        for z in chunk {
+            *z = rng.sample(StandardNormal);
+        }
+        tail = rest;
+    }
+}
+
 /// Runs `sample` once per path and returns the mean and its standard error.
 pub(crate) fn run<F>(sim: &Sim, sample: F) -> Estimate
 where

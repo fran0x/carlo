@@ -24,3 +24,6 @@ harness = false
 
 [lints]
 workspace = true
+
+[features]
+gpu-experiments = []

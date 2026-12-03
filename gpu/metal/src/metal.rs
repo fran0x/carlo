@@ -224,6 +224,43 @@ fn experiment(m: &Metal, name: &str, n: usize, width: usize, reps: usize) -> Res
     Ok(())
 }
 
+fn price(m: &Metal, c: &carlo_gpu_pricing::Case) -> Result<()> {
+    let start = Instant::now();
+    let pipeline = m.pipeline("gbm")?;
+    let compile = start.elapsed();
+    ensure!(
+        c.width as usize <= pipeline.maxTotalThreadsPerThreadgroup(),
+        "group width exceeds pipeline limit"
+    );
+    let start = Instant::now();
+    let [forward, strike, drift, vol, sign] = c.constants();
+    let params = Params {
+        n: c.n,
+        forward,
+        strike,
+        drift,
+        vol,
+        sign,
+    };
+    let n = c.n as usize;
+    let d = Dispatch {
+        metal: m,
+        pipeline,
+        buffers: [m.buffer(n)?, m.buffer(1)?, m.buffer(n)?],
+        width: c.width as usize,
+        reduce: false,
+        params,
+    };
+    eprintln!("pipeline={compile:?} buffers={:?}", start.elapsed());
+    carlo_gpu_pricing::measure(c, |z, out| {
+        upload(&d.buffers[0], z);
+        let time = d.execute()?;
+        out.copy_from_slice(d.output());
+        Ok(Some(time))
+    })?;
+    Ok(())
+}
+
 pub fn run() -> Result<()> {
     let m = Metal::new()?;
     let args: Vec<_> = std::env::args().skip(1).collect();
@@ -242,6 +279,10 @@ pub fn run() -> Result<()> {
                 device.recommendedMaxWorkingSetSize(),
                 device.counterSets().map_or(0, |v| v.len())
             );
+        }
+        Some("gbm") => {
+            let c = carlo_gpu_pricing::Case::parse(&args[1..])?;
+            price(&m, &c)?;
         }
         Some("fundamentals") => {
             ensure!(
@@ -269,7 +310,7 @@ pub fn run() -> Result<()> {
                 experiment(&m, name, n, w, reps)?;
             }
         }
-        _ => anyhow::bail!("expected info or fundamentals"),
+        _ => anyhow::bail!("expected info, gbm or fundamentals"),
     }
     Ok(())
 }
@@ -293,6 +334,16 @@ mod tests {
             ] {
                 experiment(&m, name, n, 32, 1)?;
             }
+        }
+        for args in [
+            "257 32 2 17 call 40000 0.0001 0.1",
+            "257 64 2 18 put 100000 0.5 1.2",
+        ] {
+            let args = args
+                .split_whitespace()
+                .map(str::to_owned)
+                .collect::<Vec<_>>();
+            price(&m, &carlo_gpu_pricing::Case::parse(&args)?)?;
         }
         assert!(experiment(&m, "add", 17, 0, 1).is_err());
         Ok(())

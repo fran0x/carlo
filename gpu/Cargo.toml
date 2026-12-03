@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["metal"]
+members = ["metal", "pricing"]
 
 [profile.release]
 lto = true

@@ -31,3 +31,10 @@ kernel void group_sum(INPUTS, threadgroup float *scratch [[threadgroup(0)]],
     }
     if (lane == 0) out[group] = scratch[0];
 }
+
+kernel void gbm(INPUTS) {
+    if (i < p.n) {
+        float terminal = p.forward * exp(p.drift + p.vol * x[i]);
+        out[i] = max(p.sign * (terminal - p.strike), 0.0f);
+    }
+}

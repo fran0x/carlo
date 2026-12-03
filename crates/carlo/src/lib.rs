@@ -93,3 +93,6 @@ pub(crate) fn check(
         Err(McError::InvalidInput { name, rule, value })
     }
 }
+
+#[cfg(feature = "gpu-experiments")]
+pub use engine::gbm_normals;

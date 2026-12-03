@@ -35,3 +35,13 @@ For one million paths, Criterion's estimated time and confidence interval were 1
 2. Run terminal GBM on shared samples, check both rights path by path, and reduce on CPU in FP64.
 3. Repeat with WGSL and CubeCL before choosing a backend for counter-based RNG.
 4. Validate Philox counters and Box–Muller, then hierarchical moments, Heston and exotics, common-random-number Greeks and finally nested risk. Preserve each financial reference when changing execution strategy.
+
+## Terminal GBM
+
+Run `just gpu-bench metal 1000000 128 11 42 call`. All backends use the same Rust harness. The CPU engine emits its FP64 normals in stream order. The harness rounds them once to FP32. Each lane computes one terminal forward and one intrinsic payoff. CPU Welford aggregation uses FP64. The paired CPU comparator includes RNG, pricing and aggregation in one call.
+
+The [native sweep](metal.csv) crossed the sequential CPU between 100,000 and one million paths. At one million the median was 11.106 ms versus 13.859 ms sequential and 1.610 ms Rayon. RNG took 6.111 ms, FP64 reduction 3.886 ms and the GPU command 0.081 ms. The GPU pipeline lost to Rayon at every measured size through ten million. Input/output vectors and device buffers are reused; the warm total includes RNG, conversion, upload, dispatch, synchronization, readback and reduction. The first total includes the first dispatch after device creation, pipeline compilation and allocation. These three setup stages are printed separately. CPU reference execution and per-path validation are excluded from GPU times.
+
+The million-path call was 3128.9550, compared with Black-76 at 3127.4907 and a Monte Carlo SE of 6.3843. Its same-seed FP64 price difference was +0.000574. The put at seed 43 differed by -0.000977. Every path is checked against FP64 within two parts per million of the larger of terminal forward and strike. The CSV also records the largest absolute differences against CPU FP32 and FP64. These controls distinguish arithmetic error from sampling error, including for a zero payoff. Repetitions at the same seed test repeatability, not sampling coverage.
+
+[Native fundamentals and measurements](fundamentals.md)
