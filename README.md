@@ -94,3 +94,5 @@ Run `just` to list every command.
 - [Reading the results](docs/reading-results.md): what each number means and how it is used.
 - [Glossary](docs/glossary.md): options and Monte Carlo terms used in the project.
 - Licence: MIT (`LICENSE`). It does not cover Deribit data you download.
+
+[GPU computing experiments](docs/gpu/README.md) extend the journey to Apple Silicon.

@@ -87,3 +87,20 @@ bench-rs *ARGS:
 # Follow live Deribit tickers and report repricing latency (network, read-only)
 live *ARGS:
     cargo run -p carlo-live --release -- {{ARGS}}
+
+# Inspect native Metal device and pipeline limits
+gpu-info:
+    cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-metal -- info
+
+# Compare shared-buffer compute kernels with sequential and Rayon loops
+gpu-fundamentals *ARGS:
+    cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-metal -- fundamentals {{ARGS}}
+
+gpu-check:
+    cargo fmt --manifest-path gpu/Cargo.toml --all -- --check
+    cargo clippy --locked --manifest-path gpu/Cargo.toml --workspace --all-targets -- -D warnings
+
+# Run device tests explicitly on a GPU-equipped machine
+gpu-test:
+    cargo test --locked --release --manifest-path gpu/Cargo.toml --workspace
+    cargo test --locked --release --manifest-path gpu/Cargo.toml --workspace -- --ignored
