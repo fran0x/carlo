@@ -76,7 +76,7 @@ Compare the sample mean and variance with (0, 1) for normals and (½, 1/12) for
 uniforms. The 1st and 99th normal percentiles should be near −2.326 and +2.326.
 Lag-one correlation checks adjacent samples. The runner compares sequential and
 parallel Rust arrays exactly, validates ChaCha8 against Carlo's actual pricing draws,
-and checks Metal normals against CPU Philox. `just gpu-test` also checks known integer
+and checks Metal normals against CPU Philox. `just gpu::test` also checks known integer
 vectors, multiple GPU widths and correlations across dimensions and steps. These
 checks detect stream and indexing mistakes. Establishing statistical quality requires
 broader tests across many seeds and lags.

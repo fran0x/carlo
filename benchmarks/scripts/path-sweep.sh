@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 first=true
 measure() {
     local output
-    output=$(just gpu-paths "$@")
+    output=$(just gpu::paths "$@")
     if "$first"; then
         echo "$output"
         first=false

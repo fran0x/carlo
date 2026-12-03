@@ -253,12 +253,12 @@ order path. Carlo itself is a pricing and research lab, not an execution engine.
 
 | Question | Existing command |
 |---|---|
-| Device capabilities | `just gpu-info` |
-| Arithmetic and memory | `just gpu-fundamentals 1000003 128 11` |
-| Backend comparison | `just gpu-bench metal 1000000 128 11 42 call` (repeat for wgpu and cubecl) |
-| GPU random numbers | `just gpu-rng 1000000 128 11 42 call` |
-| Reduction | `just gpu-reduce all 1000000 128 101 42 call` |
-| Guarded risk | `just gpu-risk 10000 1000 1 5 1 10001` |
+| Device capabilities | `just gpu::info` |
+| Arithmetic and memory | `just gpu::fundamentals 1000003 128 11` |
+| Backend comparison | `just gpu::bench metal 1000000 128 11 42 call` (repeat for wgpu and cubecl) |
+| GPU random numbers | `just gpu::rng 1000000 128 11 42 call` |
+| Reduction | `just gpu::reduce all 1000000 128 101 42 call` |
+| Guarded risk | `just gpu::risk 10000 1000 1 5 1 10001` |
 
 Read [the measured experiments](gpu-computing.md), [reproduction guide](gpu-benchmarks.md)
 and [glossary](glossary.md). Apple's [compute documentation](https://developer.apple.com/documentation/metal/performing-calculations-on-a-gpu)
