@@ -5,8 +5,15 @@ Run from the repository root after building release binaries. No Python packages
 
 import csv
 import io
+import json
 import subprocess
 import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+metadata = subprocess.check_output(["cargo", "metadata", "--locked", "--format-version", "1", "--no-deps"], cwd=ROOT)
+release = Path(json.loads(metadata)["target_directory"]) / "release"
 
 writer = csv.writer(sys.stdout, lineterminator="\n")
 writer.writerow(
@@ -35,7 +42,7 @@ for backend in ("metal", "wgpu", "cubecl"):
     ):
         for seed in ("17", "42", "73"):
             args = [
-                "gpu/target/release/carlo-" + backend,
+                str(release / f"carlo-{backend}"),
                 "gbm",
                 "100003",
                 "128",
@@ -46,7 +53,7 @@ for backend in ("metal", "wgpu", "cubecl"):
                 expiry,
                 vol,
             ]
-            (row,) = csv.DictReader(io.StringIO(subprocess.check_output(args, text=True)))
+            (row,) = csv.DictReader(io.StringIO(subprocess.check_output(args, text=True, cwd=ROOT)))
             writer.writerow(
                 [
                     backend,

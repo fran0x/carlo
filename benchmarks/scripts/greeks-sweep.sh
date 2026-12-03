@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 # One process at a time; stdout is the per-instrument CSV.
 set -euo pipefail
-cd "$(dirname "$0")/.."
-cargo build --locked --release --manifest-path gpu/Cargo.toml -p carlo-metal
+cd "$(dirname "$0")/../.."
 first=true
 measure() {
     local output
-    output=$(gpu/target/release/carlo-metal greeks "$@")
+    output=$(just gpu-greeks "$@")
     if "$first"; then
         echo "$output"
         first=false

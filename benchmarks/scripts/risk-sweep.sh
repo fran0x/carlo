@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 # End-to-end CPU and Metal pricing, one case at a time.
 set -euo pipefail
-cd "$(dirname "$0")/.."
-cargo build --locked --release --manifest-path gpu/Cargo.toml -p carlo-metal
+cd "$(dirname "$0")/../.."
 first=true
 measure() {
     local output
-    output=$(gpu/target/release/carlo-metal risk "$@")
+    output=$(just gpu-risk "$@")
     if "$first"; then
         echo "$output"
         first=false

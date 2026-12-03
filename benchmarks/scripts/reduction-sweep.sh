@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # All measurements are serial; each invocation warms its own pipelines.
 set -euo pipefail
+cd "$(dirname "$0")/../.."
 {
     for n in 1000 10000 100000 1000000 10000000; do
         just gpu-reduce all "$n" 128 21 42 call

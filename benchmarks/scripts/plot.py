@@ -1,4 +1,4 @@
-"""Render the published latency sweep. Run with uv run python gpu/plot.py."""
+"""Render the published latency sweep. Run with uv run python benchmarks/scripts/plot.py."""
 
 import csv
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FixedLocator, FuncFormatter
 
-directory = Path(__file__).resolve().parent / "results"
+directory = Path(__file__).resolve().parents[1] / "results"
 plt.rcParams.update({"svg.fonttype": "none", "svg.hashsalt": "carlo-gbm"})
 fig, ax = plt.subplots(figsize=(8, 4.5), layout="constrained")
 for backend, color in [("metal", "#006d77"), ("wgpu", "#1a68b1"), ("cubecl", "#985b00")]:
@@ -28,6 +28,6 @@ ax.xaxis.set_major_locator(FixedLocator(paths))
 ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x / 1e6:g}M" if x >= 1e6 else f"{x / 1e3:g}k"))
 ax.grid(axis="y", alpha=0.25)
 ax.legend(frameon=False, ncol=2)
-output = Path(__file__).resolve().parents[1] / "docs" / "assets" / "gpu-latency.svg"
+output = Path(__file__).resolve().parents[2] / "docs" / "assets" / "gpu-latency.svg"
 fig.savefig(output, metadata={"Date": None})
 output.write_text("\n".join(line.rstrip() for line in output.read_text().splitlines()) + "\n")
