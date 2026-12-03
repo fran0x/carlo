@@ -7,25 +7,22 @@ why. For the machine, workload and benchmarks behind these results, see the
 
 ## How do CPUs and GPUs divide the work?
 
-Imagine pricing an option by simulating 100,000 possible futures, called **paths**.
-On the **CPU**, a core can quickly follow a sequence of instructions, even when the
-next instruction depends on an earlier result. Carlo uses Rayon, a Rust library, to
-spread batches of paths across CPU cores. Each worker can advance through its batch
-independently.
+Start with the [four-path example](concepts.md#cpu-and-gpu-basics) for the arithmetic.
+For a million paths, Carlo's CPU engine divides the work into 256 batches. Rayon workers
+take batches as they become available. Each worker accumulates its own payoff statistics;
+Carlo merges the batches in a fixed order so scheduling does not change the result.
 
-On the **GPU**, the CPU submits a **dispatch** asking many threads to run the same
-function, called a **kernel**. For this simulation, each thread follows one path.
-Metal organizes threads into **threadgroups** that can share temporary storage.
-Within a threadgroup, smaller sets of threads execute an instruction together on
-different data. These are **SIMD groups** (single instruction, multiple data). If one
-path hits a barrier early, some lanes can sit idle while others finish their paths.
+On Metal, the CPU **dispatches** a function called a **kernel**. In the shared-draw pricer,
+thread 0 reads draw 0 and writes payoff 0, thread 1 handles path 1, and so on. The host
+chooses 128 threads per **threadgroup**. On the measured M3 Max pipeline, that is four
+**SIMD groups** of 32 lanes each. Within a SIMD group, lanes execute an instruction
+together on different paths. If a barrier knocks out some paths early, their lanes can
+sit idle while the remaining paths continue.
 
-**Latency** is how long you wait for one result. **Throughput** is how many paths you
-can process per second. A GPU dispatch costs time to submit and synchronize. A small
-batch can finish sooner on the CPU; a large batch of independent paths can spread
-that dispatch cost across enough work for the GPU to finish first. In a multi-day
-simulation, tomorrow's price still depends on today's. The opportunity for parallelism
-is across independent futures.
+Apple Silicon has **unified memory**: both processors can access the same physical memory.
+They still need **synchronization**. If the CPU averages the payoffs, it must wait for
+the GPU to finish writing them, then read a million values. If GPU threads combine the
+payoffs first, the CPU can read one small summary when the work completes.
 
 ## 1. Where did the time go?
 
@@ -56,9 +53,7 @@ regardless of which threadgroup runs it. This brought full pricing time to **4.7
 The remaining cost was reading a million payoffs to calculate their statistics. A
 **reduction** combines many values into a small summary. Threads in each group combine
 their counts, means and squared deviations; subsequent groups merge those summaries.
-Only 12 bytes reach the CPU. The full price then took **0.269 ms**. Apple Silicon's
-**unified memory** lets both processors access the same physical memory. The CPU still
-has to wait for the GPU and read any values it needs. [Reduction measurements](../gpu/results/reduction.csv)
+The CPU reads a 12-byte summary. The full price then took **0.269 ms**. [Reduction measurements](../gpu/results/reduction.csv)
 
 Does the faster calculation give the same answer? Compare the two aggregations on
 **identical payoffs**. The 64-bit CPU mean was 3,134.174329; the 32-bit GPU tree returned

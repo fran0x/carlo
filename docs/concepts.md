@@ -9,7 +9,7 @@ At its core, carlo asks four questions:
 1. What might an option be worth under a chosen model?
 2. How noisy is that calculation?
 3. How much could a group of positions lose over one day?
-4. Can the calculation run fast enough to be useful? See [how CPUs and GPUs divide the work](gpu-computing.md#how-do-cpus-and-gpus-divide-the-work).
+4. Can the calculation run fast enough to be useful? See [CPU and GPU basics](#cpu-and-gpu-basics).
 
 Pricing and risk use the same simulated futures but summarize them differently:
 
@@ -49,6 +49,38 @@ means:
 
 It does not mean that the market price will stay within `6.38` of the estimate. Four times as
 many paths should reduce this numerical noise by about half.
+
+## CPU and GPU basics
+
+A **CPU** (central processing unit) runs general-purpose programs. A **GPU** (graphics
+processing unit) was designed to apply similar calculations to many pixels or vertices.
+The same design works for numerical simulations: each simulated future can supply a
+different input to the same calculation.
+
+A **core** is hardware that executes instructions. A **thread** is one sequence of work
+a program asks the hardware to run. Both processors can handle many threads over time.
+Their designs favor different patterns of work:
+
+| | CPU | GPU |
+|---|---|---|
+| How work progresses | Each core can follow its own sequence of instructions. Caches keep recently used data close, and branch prediction helps the core get ahead of decisions. | Many execution lanes apply an instruction to different inputs together. The GPU can schedule other ready groups while one group waits for data. |
+| Where that helps | Following a chain of decisions, responding to one request quickly, or splitting independent tasks across several cores. | Applying the same calculation to a large batch, especially when neighboring lanes read neighboring values. |
+
+**Try four paths.** Suppose a call has a strike of 100 and four simulated final prices
+are 90, 105, 110 and 95. Each path pays the amount above 100, with a minimum of zero.
+The payoffs are 0, 5, 10 and 0, so Carlo's zero-rate price estimate is **3.75**.
+The four payoff calculations are independent. The final average depends on all four.
+
+A CPU can run that loop on one core, process several numbers in a vector instruction,
+or split a larger batch among cores. On a GPU, the CPU submits the payoff function once
+and assigns a thread to each path. Sending just four paths would leave most lanes idle
+and still incur the cost of submitting the job and waiting for the result. A million
+paths give the GPU much more work to do per submission.
+
+This distinction is **latency** versus **throughput**. Latency is how long you wait for
+the price you requested. Throughput is how many paths finish per second. In a multi-day
+simulation, day two of one path still needs day one's price. Thousands of *different*
+paths can advance at the same time. [How Carlo maps paths onto the M3 Max](gpu-computing.md#how-do-cpus-and-gpus-divide-the-work)
 
 ## Three ways to describe the market
 
