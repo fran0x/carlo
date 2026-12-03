@@ -1,5 +1,11 @@
 # carlo
 
+[![CI](https://github.com/fran0x/carlo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fran0x/carlo/actions/workflows/ci.yml)
+[![Audit](https://github.com/fran0x/carlo/actions/workflows/audit.yml/badge.svg?branch=main)](https://github.com/fran0x/carlo/actions/workflows/audit.yml)
+![Rust (CPU core MSRV)](https://img.shields.io/badge/Rust%20core-1.88%2B-orange?logo=rust)
+![Python](https://img.shields.io/badge/Python-3.13-blue?logo=python)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **An experimental laboratory for high-performance quantitative computing with Rust and Python.**
 
 Carlo explores financial mathematics, numerical methods and computer architecture through derivatives pricing and Monte Carlo simulation.
