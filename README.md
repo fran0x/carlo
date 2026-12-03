@@ -16,9 +16,9 @@ It does not place trades.
 
 ## Repo in one minute
 
-The offline research path and the live feed both end at the same Rust pricing core:
+The offline research and live repricing paths share the Rust CPU pricing core. The separate GPU research workspace uses the same financial references for validation and benchmarking:
 
-![The offline and live paths share the same Rust pricing core](docs/assets/repo-in-one-minute.svg)
+![Carlo architecture: shared Rust CPU pricing core and separate GPU research workspace](docs/assets/carlo-architecture.svg)
 
 The `carlo` crate owns the pricing models and the shared Monte Carlo engine. Python fetches
 and explores the data, supplies NumPy and Numba versions to compare against, and calibrates
