@@ -5,7 +5,8 @@ The [GPU journey](gpu-computing.md) explains what each experiment teaches. Start
 The default members build the portable CPU, Python and live components. GPU recipes
 enable the matching backend feature (`metal`, `wgpu` or `cubecl`). Run `just ci` for
 the portable workflow and `just gpu-check` for backend compilation and linting.
-Use `just gpu-test` on a physical GPU.
+Use `just gpu-test` on a physical GPU. Run all recipes from the repository root;
+the root `justfile` imports [`gpu.just`](../gpu.just).
 
 ## Benchmark environment
 
@@ -84,11 +85,11 @@ in its fully GPU-native case different RNG and precision.
 ![Historical Python/Rust and later native GPU measurements](assets/benchmark-python-gpu.svg)
 
 Run `just bench-py` to reproduce the Python/Rust comparison (the full command also
-requires the local market snapshot). See [python/bench.py](../python/bench.py).
-For a new controlled language/backend comparison, use the same host, build,
-financial fixture, precision and logical draws where possible; record warm-up,
-RNG, aggregation and end-to-end timing boundaries. No new combined benchmark
-has been run for this documentation.
+requires the local market snapshot). See [benchmarks/scripts/bench.py](../benchmarks/scripts/bench.py).
+The historical panels remain separate runs. The [unified European GBM benchmark](#unified-european-gbm-benchmark)
+now runs the controlled and optimized categories in a single session. Its recorded
+3 December 2026 results use a different path count; retain the historical results
+as their own fixtures.
 
 ## Run another experiment
 

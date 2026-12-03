@@ -4,7 +4,7 @@
 # market-data API (no account, no orders). Everything else runs offline on the frozen
 # snapshot in data/.
 
-import "recipes/gpu.just"
+import "gpu.just"
 
 set shell := ["bash", "-uc"]
 
