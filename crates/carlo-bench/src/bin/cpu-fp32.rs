@@ -1,6 +1,6 @@
 //! Shared-input host control for the arithmetic delegated to the GPU.
 use anyhow::{Result, ensure};
-use carlo_gpu_pricing::{Case, measure};
+use carlo_bench::{Case, measure};
 use rayon::prelude::*;
 
 fn main() -> Result<()> {

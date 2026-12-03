@@ -1,6 +1,6 @@
 use super::{Dispatch, Metal, Params, upload};
 use anyhow::{Result, ensure};
-use carlo_gpu_pricing::{Case, StageClock, median, moments};
+use carlo_bench::{Case, StageClock, median, moments};
 use objc2_metal::MTLComputePipelineState;
 use std::time::Instant;
 

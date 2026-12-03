@@ -4,7 +4,7 @@ use carlo::{
     Exec, Right, Sim, Vanilla, black76, gbm,
     greeks::{SPOT_BUMP, VOL_BUMP},
 };
-use carlo_gpu_pricing::{Case, StageClock, median};
+use carlo_bench::{Case, StageClock, median};
 use objc2_metal::*;
 use rayon::prelude::*;
 use std::time::Instant;

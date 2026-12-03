@@ -1,5 +1,5 @@
 use anyhow::{Result, ensure};
-use carlo_gpu_pricing::{Case, measure};
+use carlo_bench::{Case, measure};
 use std::time::Instant;
 use wgpu::{self as w, BufferUsages as U, util::DeviceExt};
 
@@ -116,7 +116,7 @@ fn run(c: &Case) -> Result<()> {
         start.elapsed(),
         timestamps.is_some()
     );
-    let mut clock = carlo_gpu_pricing::StageClock::from_env();
+    let mut clock = carlo_bench::StageClock::from_env();
     measure(c, |normals, out| {
         clock.restart();
         queue.write_buffer(&input, 0, bytemuck::cast_slice(normals));

@@ -1,5 +1,5 @@
 use anyhow::{Result, ensure};
-use carlo_gpu_pricing::{Case, measure};
+use carlo_bench::{Case, measure};
 use cubecl::{
     prelude::*,
     wgpu::{Metal, WgpuDevice, try_init_setup},
@@ -53,7 +53,7 @@ pub fn run(c: &Case) -> Result<()> {
     let output = client.empty(n * 4);
     let params = client.create_from_slice(bytemuck::cast_slice(&c.constants()));
     eprintln!("buffer_requests={:?}", start.elapsed());
-    let mut clock = carlo_gpu_pricing::StageClock::from_env();
+    let mut clock = carlo_bench::StageClock::from_env();
     measure(c, |normals, out| {
         clock.restart();
         client.write(

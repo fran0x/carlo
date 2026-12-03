@@ -7,7 +7,7 @@ use carlo::{
         experiment::{Inputs, KnockOut},
     },
 };
-use carlo_gpu_pricing::median;
+use carlo_bench::median;
 use objc2_metal::*;
 use std::time::Instant;
 

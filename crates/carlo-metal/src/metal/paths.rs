@@ -8,7 +8,7 @@ use carlo::{
     Exec, Right, Sim,
     paths::{self, Heston, HestonReplay, Model, Payoff, Scheme},
 };
-use carlo_gpu_pricing::{median, moments};
+use carlo_bench::{median, moments};
 use objc2_metal::*;
 use std::time::Instant;
 

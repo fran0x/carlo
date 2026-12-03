@@ -1,6 +1,6 @@
 use super::{Metal, Object, Params, rng, upload};
 use anyhow::{Context, Result, ensure};
-use carlo_gpu_pricing::{Case, StageClock, median, moments};
+use carlo_bench::{Case, StageClock, median, moments};
 use objc2::runtime::ProtocolObject;
 use objc2_metal::*;
 use std::{ptr::NonNull, time::Instant};

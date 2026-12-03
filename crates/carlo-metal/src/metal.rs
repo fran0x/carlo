@@ -24,8 +24,8 @@ struct Params {
 }
 const _: () = assert!(size_of::<Params>() == 24 && align_of::<Params>() == 4);
 
-impl From<&carlo_gpu_pricing::Case> for Params {
-    fn from(c: &carlo_gpu_pricing::Case) -> Self {
+impl From<&carlo_bench::Case> for Params {
+    fn from(c: &carlo_bench::Case) -> Self {
         let [forward, strike, drift, vol, sign] = c.constants();
         Self {
             n: c.n,
@@ -122,7 +122,7 @@ struct Dispatch<'a> {
 }
 
 impl Dispatch<'_> {
-    fn execute(&self, clock: &mut carlo_gpu_pricing::StageClock) -> Result<f64> {
+    fn execute(&self, clock: &mut carlo_bench::StageClock) -> Result<f64> {
         let cmd = self
             .metal
             .queue
@@ -294,7 +294,7 @@ fn compare(
     let mut rayon = Vec::new();
     let mut gpu = Vec::new();
     let mut wall = Vec::new();
-    let mut clock = carlo_gpu_pricing::StageClock::from_env();
+    let mut clock = carlo_bench::StageClock::from_env();
     for iter in 0..=reps {
         let start = Instant::now();
         reference
@@ -335,7 +335,7 @@ fn compare(
     Ok(())
 }
 
-fn shared_gbm<'a>(m: &'a Metal, c: &carlo_gpu_pricing::Case) -> Result<Dispatch<'a>> {
+fn shared_gbm<'a>(m: &'a Metal, c: &carlo_bench::Case) -> Result<Dispatch<'a>> {
     let start = Instant::now();
     let pipeline = m.pipeline("gbm")?;
     let compile = start.elapsed();
@@ -359,10 +359,10 @@ fn shared_gbm<'a>(m: &'a Metal, c: &carlo_gpu_pricing::Case) -> Result<Dispatch<
     Ok(d)
 }
 
-fn price(m: &Metal, c: &carlo_gpu_pricing::Case) -> Result<()> {
+fn price(m: &Metal, c: &carlo_bench::Case) -> Result<()> {
     let d = shared_gbm(m, c)?;
-    let mut clock = carlo_gpu_pricing::StageClock::from_env();
-    carlo_gpu_pricing::measure(c, |z, out| {
+    let mut clock = carlo_bench::StageClock::from_env();
+    carlo_bench::measure(c, |z, out| {
         clock.restart();
         upload(&d.buffers[0], z);
         clock.mark("input_copy");
@@ -408,11 +408,11 @@ pub fn run() -> Result<()> {
         Some("greeks") => greeks::run(&m, &args[1..])?,
         Some("paths") => paths::run(&m, &args[1..])?,
         Some("reduce") => reduction::run(&m, &args[1..])?,
-        Some("philox-price") => rng::price(&m, &carlo_gpu_pricing::Case::parse(&args[1..])?)?,
-        Some("philox") => rng::benchmark(&m, &carlo_gpu_pricing::Case::parse(&args[1..])?)?,
+        Some("philox-price") => rng::price(&m, &carlo_bench::Case::parse(&args[1..])?)?,
+        Some("philox") => rng::benchmark(&m, &carlo_bench::Case::parse(&args[1..])?)?,
         Some("private") => private_round_trip(&m, 1_000_003)?,
         Some("gbm") => {
-            let c = carlo_gpu_pricing::Case::parse(&args[1..])?;
+            let c = carlo_bench::Case::parse(&args[1..])?;
             price(&m, &c)?;
         }
         Some("fundamentals") => {
@@ -486,7 +486,7 @@ mod tests {
                 .split_whitespace()
                 .map(str::to_owned)
                 .collect::<Vec<_>>();
-            price(&m, &carlo_gpu_pricing::Case::parse(&args)?)?;
+            price(&m, &carlo_bench::Case::parse(&args)?)?;
         }
         assert!(experiment(&m, "add", 17, 0, 1).is_err());
         Ok(())
