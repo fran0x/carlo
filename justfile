@@ -133,3 +133,7 @@ gpu-rng-price *ARGS:
 # Compare native Metal payoff reductions; GBM arguments follow the method
 gpu-reduce method="all" *ARGS:
     cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-metal -- reduce {{method}} {{ARGS}}
+
+# Heston paths with a shared-shock CPU validation prefix and warm timings
+gpu-paths scheme="euler" payoff="asian" *ARGS:
+    cargo run --locked --manifest-path gpu/Cargo.toml --release -p carlo-metal -- paths {{scheme}} {{payoff}} {{ARGS}}

@@ -168,11 +168,7 @@ pub fn price(
                 for _ in 0..steps {
                     let z1: f64 = rng.sample(StandardNormal);
                     let w: f64 = rng.sample(StandardNormal);
-                    let z2 = h.rho * z1 + rho_c * w;
-                    let vp = v.max(0.0);
-                    let sd = (vp * dt).sqrt();
-                    x *= (-0.5 * vp * dt + sd * z1).exp();
-                    v += h.kappa * (h.theta - vp) * dt + h.xi * sd * z2;
+                    (x, v) = euler_step(x, v, &h, dt, rho_c, z1, w);
                     max = max.max(x);
                     sum += x;
                 }
@@ -203,6 +199,100 @@ pub fn price(
             })
         }
     })
+}
+
+#[inline]
+fn euler_step(x: f64, v: f64, h: &Heston, dt: f64, rho_c: f64, z1: f64, w: f64) -> (f64, f64) {
+    let z2 = h.rho * z1 + rho_c * w;
+    let vp = v.max(0.);
+    let sd = (vp * dt).sqrt();
+    (
+        x * (-0.5 * vp * dt + sd * z1).exp(),
+        v + (h.kappa * (h.theta - vp) * dt + h.xi * sd * z2),
+    )
+}
+
+/// FP64 reference for GPU experiments which replay externally supplied normal pairs.
+#[cfg(feature = "gpu-experiments")]
+pub struct HestonReplay {
+    h: Heston,
+    qe: Option<Qe>,
+    forward: f64,
+    payoff: Payoff,
+    steps: u32,
+    dt: f64,
+    rho_c: f64,
+}
+
+#[cfg(feature = "gpu-experiments")]
+impl HestonReplay {
+    /// Prepare one contract for replay with the same model constraints as the CPU engine.
+    pub fn new(
+        h: Heston,
+        scheme: Scheme,
+        forward: f64,
+        t: f64,
+        steps: u32,
+        payoff: Payoff,
+    ) -> Result<Self, McError> {
+        positive("forward", forward)?;
+        positive("expiry", t)?;
+        check("steps", "at least 1", f64::from(steps), steps > 0)?;
+        payoff.validate()?;
+        h.validate()?;
+        let dt = t / f64::from(steps);
+        let qe = if scheme == Scheme::Qe {
+            positive("kappa", h.kappa)?;
+            positive("theta", h.theta)?;
+            positive("xi", h.xi)?;
+            Some(Qe::new(&h, dt))
+        } else {
+            None
+        };
+        Ok(Self {
+            h,
+            qe,
+            steps,
+            dt,
+            forward,
+            payoff,
+            rho_c: (1. - h.rho * h.rho).sqrt(),
+        })
+    }
+
+    /// Host-computed QE coefficients in device order: decay, c1, c2, k1, k2, k3, a, k0.
+    /// Equal trapezoidal weights give k4 = k3.
+    pub fn qe_coefficients(&self) -> Option<[f64; 8]> {
+        self.qe
+            .as_ref()
+            .map(|q| [q.decay, q.c1, q.c2, q.k1, q.k2, q.k3, q.a, q.k0])
+    }
+
+    /// Return the payoff and monitored peak (including the starting forward).
+    pub fn replay(&self, shocks: &[[f32; 2]]) -> Result<(f64, f64), McError> {
+        check(
+            "shock pairs",
+            "one per step",
+            shocks.len() as f64,
+            shocks.len() == self.steps as usize,
+        )?;
+        let (mut x, mut v, mut peak, mut sum) = (self.forward, self.h.v0, self.forward, 0.);
+        for &[a, b] in shocks {
+            let (a, b) = (f64::from(a), f64::from(b));
+            (x, v) = if let Some(q) = &self.qe {
+                let (next, log_m) = q.variance(v, a);
+                (x * q.log_step(v, next, log_m, b).exp(), next)
+            } else {
+                euler_step(x, v, &self.h, self.dt, self.rho_c, a, b)
+            };
+            check("path state", "finite", x, x.is_finite() && v.is_finite())?;
+            peak = peak.max(x);
+            sum += x;
+        }
+        let value = self.payoff.eval(x, peak, sum / f64::from(self.steps));
+        check("payoff", "finite", value, value.is_finite())?;
+        Ok((value, peak))
+    }
 }
 
 /// Constants of Andersen's QE step for one step size (γ₁ = γ₂ = ½).

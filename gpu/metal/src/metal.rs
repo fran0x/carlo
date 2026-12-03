@@ -4,6 +4,7 @@ use objc2_foundation::NSString;
 use objc2_metal::*;
 use std::{ptr::NonNull, time::Instant};
 
+mod paths;
 mod reduction;
 mod rng;
 
@@ -56,7 +57,9 @@ impl Metal {
         let source = NSString::from_str(concat!(
             include_str!("experiments.metal"),
             "\n",
-            include_str!("reduction.metal")
+            include_str!("reduction.metal"),
+            "\n",
+            include_str!("paths.metal")
         ));
         let library = device
             .newLibraryWithSource_options_error(&source, Some(&options))
@@ -395,6 +398,7 @@ pub fn run() -> Result<()> {
                 device.counterSets().map_or(0, |v| v.len())
             );
         }
+        Some("paths") => paths::run(&m, &args[1..])?,
         Some("reduce") => reduction::run(&m, &args[1..])?,
         Some("philox-price") => rng::price(&m, &carlo_gpu_pricing::Case::parse(&args[1..])?)?,
         Some("philox") => rng::benchmark(&m, &carlo_gpu_pricing::Case::parse(&args[1..])?)?,
@@ -430,7 +434,7 @@ pub fn run() -> Result<()> {
             }
         }
         _ => anyhow::bail!(
-            "expected info, private, gbm, philox, philox-price, reduce or fundamentals"
+            "expected info, private, gbm, philox, philox-price, paths, reduce or fundamentals"
         ),
     }
     Ok(())

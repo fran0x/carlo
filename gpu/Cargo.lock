@@ -471,6 +471,7 @@ name = "carlo-metal"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "carlo",
  "carlo-gpu-pricing",
  "objc2",
  "objc2-foundation",

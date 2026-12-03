@@ -23,8 +23,8 @@ enum Method {
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-struct Estimate {
-    mean: f64,
+pub(super) struct Estimate {
+    pub(super) mean: f64,
     var: f64,
 }
 impl Estimate {
@@ -38,7 +38,7 @@ impl Estimate {
             var: if n > 1 { m2 / f64::from(n - 1) } else { 0. },
         })
     }
-    fn se(self, n: u32) -> f64 {
+    pub(super) fn se(self, n: u32) -> f64 {
         (self.var / f64::from(n)).sqrt()
     }
 }
@@ -47,11 +47,13 @@ type Buffer = Object<dyn MTLBuffer>;
 type Pipeline = Object<dyn MTLComputePipelineState>;
 type Encoder = ProtocolObject<dyn MTLComputeCommandEncoder>;
 
-struct Reduction<'a> {
+pub(super) struct Reduction<'a> {
     m: &'a Metal,
     method: Method,
     width: u32,
-    params: Params,
+    params: Input,
+    n: u32,
+    work_items: u32,
     stream: [u32; 4],
     anchor: f32,
     first: Pipeline,
@@ -61,7 +63,7 @@ struct Reduction<'a> {
     atomic_result: Buffer,
 }
 
-fn grid(enc: &Encoder, n: u32, w: u32) {
+pub(super) fn grid(enc: &Encoder, n: u32, w: u32) {
     let size = |x: u32| MTLSize {
         width: x as usize,
         height: 1,
@@ -70,22 +72,61 @@ fn grid(enc: &Encoder, n: u32, w: u32) {
     enc.dispatchThreadgroups_threadsPerThreadgroup(size(n.div_ceil(w)), size(w));
 }
 // Metal copies the scalar/record immediately. Callers use matching MSL slots and repr(C) layouts.
-fn constant<T>(enc: &Encoder, slot: usize, p: &T) {
+pub(super) fn constant<T>(enc: &Encoder, slot: usize, p: &T) {
     unsafe { enc.setBytes_length_atIndex(NonNull::from(p).cast(), size_of::<T>(), slot) }
+}
+
+enum Input {
+    Gbm(Params),
+    Heston(super::paths::PathConfig),
 }
 
 impl<'a> Reduction<'a> {
     fn new(m: &'a Metal, c: &Case, method: Method) -> Result<Self> {
-        let w = c.width;
+        let params = Params::from(c);
+        let intrinsic = (params.sign * (params.forward - params.strike)).max(0.);
+        let anchor = if intrinsic > params.forward * params.vol {
+            intrinsic
+        } else {
+            0.
+        };
+        Self::build(m, Input::Gbm(params), method, c.width, c.seed, anchor)
+    }
+
+    pub(super) fn paths(
+        m: &'a Metal,
+        p: super::paths::PathConfig,
+        width: u32,
+        seed: u64,
+    ) -> Result<Self> {
+        Self::build(m, Input::Heston(p), Method::Tree, width, seed, 0.)
+    }
+
+    fn build(
+        m: &'a Metal,
+        params: Input,
+        method: Method,
+        w: u32,
+        seed: u64,
+        anchor: f32,
+    ) -> Result<Self> {
+        let (n, work_items, name) = match &params {
+            Input::Gbm(p) => (
+                p.n,
+                p.n,
+                if method == Method::Simd {
+                    "price_simd"
+                } else {
+                    "price_groups"
+                },
+            ),
+            Input::Heston(p) => (p.n, p.n.div_ceil(p.per_thread), "heston_groups"),
+        };
         ensure!(
             w >= 2 && w.is_power_of_two(),
             "group width must be a power of two >= 2"
         );
-        let first = m.pipeline(if method == Method::Simd {
-            "price_simd"
-        } else {
-            "price_groups"
-        })?;
+        let first = m.pipeline(name)?;
         let merge = m.pipeline("merge_groups")?;
         let atomic = if method == Method::Atomic {
             Some([m.pipeline("atomic_total")?, m.pipeline("atomic_deviation")?])
@@ -107,20 +148,16 @@ impl<'a> Reduction<'a> {
             (w as usize) * size_of::<Moment>() <= m.device.maxThreadgroupMemoryLength(),
             "threadgroup memory limit exceeded"
         );
-        let groups = c.n.div_ceil(w) as usize;
-        let params = Params::from(c);
-        let intrinsic = (params.sign * (params.forward - params.strike)).max(0.);
+        let groups = work_items.div_ceil(w) as usize;
         Ok(Self {
             m,
             method,
             width: w,
             params,
-            anchor: if intrinsic > params.forward * params.vol {
-                intrinsic
-            } else {
-                0.
-            },
-            stream: rng::stream(c.seed, 0, 0),
+            n,
+            work_items,
+            anchor,
+            stream: rng::stream(seed, 0, 0),
             first,
             merge,
             atomic,
@@ -132,7 +169,7 @@ impl<'a> Reduction<'a> {
         })
     }
 
-    fn execute(&self) -> Result<(Estimate, f64, usize)> {
+    pub(super) fn execute(&self) -> Result<(Estimate, f64, usize)> {
         let cmd = self
             .m
             .queue
@@ -143,7 +180,10 @@ impl<'a> Reduction<'a> {
             .context("encode payoff groups")?;
         enc.setComputePipelineState(&self.first);
         constant(&enc, 0, &self.stream);
-        constant(&enc, 2, &self.params);
+        match &self.params {
+            Input::Gbm(p) => constant(&enc, 2, p),
+            Input::Heston(p) => constant(&enc, 2, p),
+        }
         constant(&enc, 3, &self.anchor);
         let scratch = self.width as usize * size_of::<Moment>();
         // Each group writes one record. All bound buffers live through command completion.
@@ -151,9 +191,9 @@ impl<'a> Reduction<'a> {
             enc.setBuffer_offset_atIndex(Some(&self.partial[0]), 0, 1);
             enc.setThreadgroupMemoryLength_atIndex(scratch, 0);
         }
-        grid(&enc, self.params.n, self.width);
+        grid(&enc, self.work_items, self.width);
         enc.endEncoding();
-        let mut count = self.params.n.div_ceil(self.width);
+        let mut count = self.work_items.div_ceil(self.width);
         let mut src = 0;
         if let Some(pipelines) = &self.atomic {
             // Previous call has completed. Both accumulators must start at +0.
@@ -169,7 +209,7 @@ impl<'a> Reduction<'a> {
                 }
                 constant(&enc, 2, &count);
                 if pass == 1 {
-                    constant(&enc, 3, &self.params.n);
+                    constant(&enc, 3, &self.n);
                 }
                 grid(&enc, count, self.width);
                 enc.endEncoding();
@@ -199,7 +239,7 @@ impl<'a> Reduction<'a> {
             cmd.error()
         );
         let device_ms = (cmd.GPUEndTime() - cmd.GPUStartTime()) * 1000.;
-        let n = self.params.n;
+        let n = self.n;
         if self.atomic.is_some() {
             // Both aligned shared words were initialized before commit and synchronized above.
             let words = unsafe { self.atomic_result.contents().cast::<[f32; 2]>().read() };

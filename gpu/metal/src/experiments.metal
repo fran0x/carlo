@@ -57,7 +57,7 @@ struct Stream { uint key_lo, key_hi, step, dimension; };
 inline float uniform_open(uint x) {
     return (float(x >> 9) + 0.5f) * 0x1p-23f;
 }
-inline float path_normal(uint path, constant Stream &s) {
+inline float path_normal(uint path, Stream s) {
     uint4 bits = philox(uint4(path, 0, s.step, s.dimension), uint2(s.key_lo, s.key_hi));
     return sqrt(-2.0f * log(uniform_open(bits.x))) *
            cos(6.283185307179586f * uniform_open(bits.y));
