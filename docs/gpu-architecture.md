@@ -39,6 +39,8 @@ still matter. Both processors compete for bandwidth. Private storage can
 still benefit GPU-only resources. A CPU must wait for output-producing work
 to finish before consuming it.
 
+![Conceptual GPU storage hierarchy](assets/memory-hierarchy.svg)
+
 A GPU core is not equivalent to a CPU core: 30 GPU cores do not imply 30
 concurrent software threads. Logical invocations are mapped onto hardware
 by the scheduler.
@@ -83,6 +85,8 @@ payoffs. Path kernels retain price, variance and monitoring state locally.
 Occupancy describes resident execution capacity relative to hardware limits.
 Registers, threadgroup memory and group size constrain it. High occupancy is
 not the same as high arithmetic utilization; neither was measured here.
+
+![Conceptual occupancy and resource pressure](assets/occupancy-registers.svg)
 
 ## 5. Rust kernel choices
 
@@ -211,6 +215,8 @@ setup from warm execution and compare with a strong batched CPU baseline.
 | FP16 | 11 | 3.3 |
 | FP32 | 24 | 7.2 |
 | FP64 | 53 | 15.9 |
+
+![IEEE 754 FP32 and FP64 layouts](assets/floating-point-layout.svg)
 
 Metal does not expose general-purpose native FP64 shader arithmetic.
 FP64 host aggregation cannot recover information lost during FP32 paths.

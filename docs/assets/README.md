@@ -12,3 +12,10 @@ hazards. Illustrations are conceptual unless labeled as measured.
   remain available in Git history at commit `6e77b7e`.
 - Do not interpret logical thread counts, conceptual rooflines or hypothetical
   crossover curves as measured hardware counters.
+
+![Carlo visual design reference](visual-design-reference.svg)
+
+The new historical benchmark illustrations use the published values in `journey.md`
+and `gpu-computing.md`; newer GPU measurements can be traced to `gpu/results/*.csv`.
+The Python/GPU comparison deliberately separates the two historical runs. Conceptual
+paths, sensitivity curves, occupancy and latency distributions are labeled as such.

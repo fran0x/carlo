@@ -34,6 +34,14 @@ The project covers:
 | How much could a book lose tomorrow? | One-day Value at Risk and expected shortfall for a sample book |
 | How fast can it run? | CPU/GPU pricing benchmarks, Python/Rust comparisons and live repricing latency |
 
+### Why Black-76 rather than Black–Scholes?
+
+Black-76 is the forward-price formulation of the Black–Scholes–Merton framework
+under consistent carry and discounting assumptions. Carlo uses the expiry forward
+and a zero-rate convention. Its analytical price and Greeks are the reference
+for European GBM Monte Carlo, not a different competing simulation model.
+[Derivation and implementation](docs/concepts.md#blackscholes-and-black-76-the-same-pricing-framework).
+
 ## Quick start
 
 You need [Rust](https://rustup.rs), [uv](https://docs.astral.sh/uv/) and
@@ -95,6 +103,21 @@ Each time covers a complete price after warm-up, including any wait for the GPU.
 reference uses 64-bit arithmetic; the GPU uses 32-bit arithmetic. The first five rows use
 the same random draws; the last two share a different generator. Small jobs can still favor
 the CPU. [GPU lessons and measurements](docs/gpu-computing.md) · [Reproduce the table](docs/gpu-benchmarks.md#reproduce-the-readme-table)
+
+### Python belongs in the comparison
+
+The earlier Python/Rust benchmark used the same nominal European GBM call fixture
+(1M paths, forward 67,931.42, strike 72,000, expiry 0.21 years, volatility 38.33%).
+It measured NumPy at 11.1 ms, sequential Numba at 40.5 ms, parallel Numba at 5.1 ms,
+sequential Rust through PyO3 at 17.0 ms and parallel Rust through PyO3 at 2.6 ms.
+
+![Separate historical Python/Rust and later GPU benchmark panels](docs/assets/benchmark-python-gpu.svg)
+
+The Python benchmark and the later GPU benchmark were separate runs, with different
+toolchain versions, random streams and timing details. The Rust-through-Python
+numbers include the binding boundary. Do not divide their times by the GPU result
+to claim a controlled speedup. See the [benchmark methodology](docs/gpu-benchmarks.md)
+and [historical CPU experiment](docs/journey.md#3-the-same-in-rust-then-in-parallel).
 
 ## Learn the hardware behind the results
 

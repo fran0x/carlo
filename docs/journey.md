@@ -11,6 +11,8 @@ calibration diagnostics, risk measures and latency percentiles.
 Set up the project first (see the [README](../README.md#quick-start)), then download the data.
 Steps 1–8 use the 14 Nov 2026 snapshot or live updates. The GPU experiments in step 9 run from fixed inputs without a download.
 
+![Nine-stage educational journey](assets/journey-roadmap.svg)
+
 ## 1. Get real market data
 
 *What do Bitcoin options cost right now?*
@@ -42,6 +44,11 @@ just checks
 
 **Lesson:** give each option its own random seed. With one shared seed, all the errors move
 together and this check means nothing (it showed 63%).
+
+![Black-76 is Black–Scholes expressed using a consistent forward](assets/black-scholes-black76.svg)
+
+See [the mathematical relationship](concepts.md#blackscholes-and-black-76-the-same-pricing-framework).
+The analytical solution and the simulation agree in the limit under the same model assumptions.
 
 ## 3. The same in Rust, then in parallel
 
@@ -77,6 +84,8 @@ the fast build, `RUSTFLAGS="-C target-cpu=native" just bench-rs` for the last co
 |---|---:|---:|---:|
 | Heston knock-out | 310 ms | 217 ms | 222 ms |
 | GBM, 1M paths | 15.6 ms | 16.4 ms | 16.2 ms |
+
+![Historical Python and Rust benchmark with the PyO3 boundary](assets/cpu-language-benchmark.svg)
 
 ## 4. A realistic model, fitted to the market
 
@@ -114,6 +123,10 @@ The calibration also shows the limit of this model. Without bounds, the paramete
 implausible values; with bounds, one parameter still lands on its limit. Heston is useful here,
 but it does not fully describe the BTC volatility surface.
 
+![Synthetic volatility skew and fit](assets/synthetic-volatility-smile.svg)
+
+![Recorded Euler and QE validation coverage](assets/heston-scheme-accuracy.svg)
+
 ## 5. Products only simulation can price
 
 *What about options that depend on the whole path?*
@@ -132,6 +145,8 @@ just checks
 
 **Lesson:** checking the barrier less often misses touches in between, so it overprices the
 knock-out.
+
+![A coarse monitoring grid can miss an intermediate breach](assets/barrier-monitoring.svg)
 
 ## 6. Sensitivities and risk, against the clock
 
@@ -156,6 +171,10 @@ knock-out.
   scenarios' own paths (Gauss–Hermite quadrature). The two now agree to within ordinary noise
   (16,632 vs 16,138), and the shared paths also made the VaR 6–26× faster.
 
+![Paired versus independent simulation draws](assets/common-random-numbers.svg)
+
+![Nested portfolio simulation](assets/nested-monte-carlo.svg)
+
 ## 7. Python and Rust together
 
 *Can Python keep the convenience and get Rust's speed?*
@@ -168,6 +187,8 @@ Python handles data and plots and Rust does the maths. Pricing all 322 options:
 | 353 ms | 108 ms | 66 ms |
 
 **Lesson:** each call across the language boundary has a cost, so send work in batches.
+
+![Recorded Python/Rust pricing book benchmark and language boundary](assets/python-rust-batching.svg)
 
 ## 8. Live data
 
@@ -183,6 +204,8 @@ just live --instrument BTC-29JAN27-72000-C --max-messages 50 --verbose
 ```
 
 At 100,000 paths per repricing, the median latency was about 5 ms.
+
+![Measurement boundary for live repricing](assets/live-latency.svg)
 
 ## 9. GPU computing
 
@@ -200,6 +223,8 @@ The [illustrated architecture guide](gpu-architecture.md) explains the hardware
 behind these findings: SIMD groups, memory, random streams, reduction and precision.
 The lesson is to batch work, avoid unnecessary materialization and compare against
 a CPU that also reuses work.
+
+![Evolution from shared-draw Metal to GPU-native pricing](assets/pipeline-redesign.svg)
 
 ## Reproducing these numbers
 

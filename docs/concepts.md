@@ -25,6 +25,8 @@ An **option** is a contract linked to an asset such as Bitcoin.
 - **Volatility** describes how widely returns tend to move. Higher volatility means a wider
   range of plausible prices.
 
+![Call and put expiration payoff functions](assets/option-payoffs.svg)
+
 ## Monte Carlo: try many possible futures
 
 Monte Carlo simulation generates thousands or millions of possible price journeys, usually
@@ -47,6 +49,8 @@ means:
 
 It does not mean that the market price will stay within `6.38` of the estimate. Four times as
 many paths should reduce this numerical noise by about half.
+
+![Simulated trajectories and a separate numerical payoff example](assets/monte-carlo-payoffs.svg)
 
 ## CPU and GPU basics
 
@@ -102,6 +106,52 @@ example in this repository slopes down as the strike rises; traders usually call
 **volatility skew**. More flexibility does not make Heston true; it remains a simplified
 description of the market.
 
+![Conceptual GBM and Heston trajectories](assets/gbm-heston.svg)
+
+## Black–Scholes and Black-76: the same pricing framework
+
+Monte Carlo is a numerical method, not an alternative financial model to Black–Scholes.
+The classical Black–Scholes–Merton model assumes lognormal spot dynamics with constant
+volatility. For a European call with deterministic interest rate $r$ and continuous
+yield $q$, its spot-based formula is
+
+$$
+C=S_0e^{-qT}N(d_1)-Ke^{-rT}N(d_2).
+$$
+With the matching forward $F_0=S_0e^{(r-q)T}$, this becomes Black-76:
+
+$$
+C=e^{-rT}[F_0N(d_1)-KN(d_2)],\qquad
+P=e^{-rT}[KN(-d_2)-F_0N(-d_1)],
+$$
+$$
+d_1=\frac{\ln(F_0/K)+\frac12\sigma^2T}{\sigma\sqrt T},
+\qquad d_2=d_1-\sigma\sqrt T.
+$$
+Here $N$ is the standard normal cumulative distribution function, $K$ the strike,
+$T$ time to expiry in years and $\sigma$ annualized volatility. The formulations
+are mathematically equivalent under consistent carry, volatility and discounting
+assumptions; spot and forward Greeks are not automatically interchangeable.
+
+Carlo implements the zero-interest-rate forward formulation in
+[Rust](../crates/carlo/src/black76.rs) and [Python](../python/pricing.py).
+It consumes the observed expiry forward rather than assuming it equals spot.
+The Rust implementation also provides analytical forward Greeks and implied
+volatility inversion. A standalone spot-based Black–Scholes implementation
+is not required for this convention and is not introduced by this documentation.
+
+For risk-neutral forward GBM, Monte Carlo samples
+
+$$
+F_T=F_0\exp(-\tfrac12\sigma^2T+\sigma\sqrt T Z),\qquad Z\sim N(0,1).
+$$
+Averaging the call payoffs estimates the same Black-76 expectation at zero rate.
+Black-76 is the analytical reference for validating the simulation, not a market
+forecast. For more complex dynamics or path-dependent contracts, simulation becomes
+useful even when an analytical European GBM formula exists.
+
+![Spot to forward transformation linking Black–Scholes and Black-76](assets/black-scholes-black76.svg)
+
 ## Calibration: fit the model to a snapshot
 
 Calibration adjusts the Heston model's parameters until its prices resemble observed market
@@ -121,6 +171,8 @@ Some options depend on the whole price path rather than only the final price.
 Monte Carlo is useful for these products because it produces the complete path. The same path can
 tell us whether a barrier was touched, what the average was and what the final payoff became.
 
+![European, Asian and knock-out payoffs on the same monitored trajectory](assets/path-dependent-payoffs.svg)
+
 ## Greeks: small-change gauges
 
 Greeks describe how an option price responds to a small change in one input.
@@ -135,6 +187,8 @@ Greeks describe how an option price responds to a small change in one input.
 Traders use Greeks to plan hedges. They are local approximations, not estimates of the worst
 possible loss. Large moves, barrier events and changes across the volatility surface need full
 repricing or stress scenarios.
+
+![Illustrative delta, gamma, vega and theta curves](assets/greeks-sensitivities.svg)
 
 ## VaR: where the bad tail begins
 
@@ -164,6 +218,8 @@ Expected shortfall:  18,735 USD
 Here the worst 1% starts near `16,138 USD`, and the average loss inside that tail is
 `18,735 USD`. Expected shortfall should therefore be at least as large as VaR.
 
+![Recorded NumPy sample loss distribution, distinct from the Rust figures above](assets/var-loss-distribution.svg)
+
 ## Nested Monte Carlo: a simulation inside a simulation
 
 The outer simulation creates possible markets tomorrow. For each one, an inner simulation values
@@ -171,6 +227,8 @@ a complicated path-dependent option. This is called **nested Monte Carlo**.
 
 It is useful when an option has no simple pricing formula, but it is expensive: every outer
 scenario starts another collection of simulated paths.
+
+![Outer risk scenarios and inner pricing simulations](assets/nested-monte-carlo.svg)
 
 ## What people use these numbers for
 

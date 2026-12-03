@@ -48,6 +48,8 @@ latencies differed, so a comparison of shader times alone would miss part of the
 
 ![Warm pricing latency by path count for three shared-draw GPU implementations and both CPU controls](assets/gpu-latency.svg)
 
+![Recorded CPU and GPU timing components, with nested device interval](assets/gpu-stage-timings.svg)
+
 ## 2. What changes if the GPU does more of the work?
 
 Each GPU thread can generate its own
@@ -65,6 +67,10 @@ Does the faster calculation give the same answer? Compare the two aggregations o
 (the estimated sampling uncertainty of the mean) was 6.405. A new random seed changes
 the simulated paths and would mix those two sources of error.
 
+![Deterministic counter-based GPU random streams](assets/philox-counter.svg)
+
+![Hierarchical moment reduction](assets/tree-reduction.svg)
+
 ## 3. What if the price depends on the whole path?
 
 An Asian call depends on the average price at its monitoring dates. A knock-out call pays
@@ -77,6 +83,8 @@ quadratic-exponential (QE) scheme took **2.294 ms** on Metal and **32.032 ms** o
 At 1,003 paths, Rayon won, **0.390 ms** to **0.890 ms**. The CPU uses 64-bit arithmetic and
 ChaCha8 draws; Metal uses 32-bit arithmetic and Philox. Replaying the same GPU draws on
 the CPU gave a mean payoff difference of −0.0061 across 2,048 checked paths. [Heston measurements](../gpu/results/paths.csv)
+
+![Measured small and large QE Asian workloads](assets/heston-crossover-measured.svg)
 
 ## 4. What can a book of options share?
 
@@ -97,6 +105,10 @@ put. Computing that second difference on each path before averaging recovered th
 The 64-bit replay still had high sampling uncertainty because few paths finished close
 enough to the strike to contribute. [Batched Greeks measurements](../gpu/results/greeks.csv)
 
+![Shared simulated terminals and recorded whole-book timing](assets/batched-strikes.svg)
+
+![Small-bump finite-difference cancellation](assets/gamma-cancellation.svg)
+
 ## 5. Can a risk number look right while a scenario is wrong?
 
 **Nested Monte Carlo** simulates tomorrow's market, then uses a second set of paths to
@@ -114,3 +126,8 @@ The hybrid implementation flagged those close calls and replayed 64 of 10,007 ne
 valuations on the CPU in 64-bit arithmetic. The largest scenario error fell to **0.0344**,
 and the complete risk call took **10.04 ms**, including replay. Comparing the final VaR
 alone would have hidden the error. [Nested risk measurements](../gpu/results/risk.csv)
+
+![Illustrative barrier crossing and actual guarded-replay errors](assets/guarded-barrier-replay.svg)
+
+![Selective CPU FP64 replay after GPU pricing](assets/risk-hybrid-pipeline.svg)
+

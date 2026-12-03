@@ -80,6 +80,8 @@ formula.
 
 *A fixed GBM example. Four times as many paths roughly halves the standard error.*
 
+![Approximate 95 percent Monte Carlo confidence interval](assets/confidence-interval.svg)
+
 ## What `just checks` is telling you
 
 ### Within two standard errors
@@ -171,6 +173,8 @@ Greeks describe small local changes around the current inputs:
 Greeks are local approximations, not worst-case losses. Large market moves, barrier events and
 changes in the volatility surface require full repricing or stress scenarios.
 
+![Local option sensitivity curves](assets/greeks-sensitivities.svg)
+
 ## VaR and expected shortfall
 
 The benchmark reports `base_value`, Value at Risk (`var`) and expected shortfall. Losses are
@@ -214,6 +218,8 @@ exchange publication time, network transit before receipt, order construction an
 The percentiles can guide capacity and latency budgets, but they are not end-to-end trading
 latency.
 
+![Conceptual sorted latency observations](assets/latency-percentiles.svg)
+
 ## Reading a CPU/GPU comparison
 
 For each row, identify where random draws, payoff evaluation and aggregation run. Two rows can price the same option with the same path count while assigning very different amounts of work to the GPU. Compare warm wall time for a complete price or book. Device time measures only the GPU interval, and repeated warm calls reuse resources. For a one-off call, check setup and first-dispatch timing as well. [Backend timing boundaries](gpu-benchmarks.md#benchmark-environment)
@@ -233,6 +239,8 @@ For accuracy, a paired difference measures how much two implementations disagree
 
 A correct aggregate can conceal an incorrect scenario. Inspect individual loss
 differences as well as VaR and ES. See [numerical precision](gpu-architecture.md#9-numerical-precision).
+
+![Sampling, arithmetic, discretization and model error](assets/four-error-sources.svg)
 
 ## Before you trust a number
 
