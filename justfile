@@ -84,11 +84,11 @@ bench-py: py-build
 
 # Criterion benchmarks of the Rust crate; pass e.g. `--profile release-fast-build`
 bench-rs *ARGS:
-    cargo bench -p carlo {{ARGS}}
+    cargo bench --locked -p carlo {{ARGS}}
 
 # Follow live Deribit tickers and report repricing latency (network, read-only)
 live *ARGS:
-    cargo run -p carlo-live --release -- {{ARGS}}
+    cargo run --locked -p carlo-live --release -- {{ARGS}}
 
 # Compare end-to-end European pricing pipelines serially (--cpu-only skips GPU builds)
 bench-all *ARGS: py-build
